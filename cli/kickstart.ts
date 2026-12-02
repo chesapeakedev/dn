@@ -69,6 +69,13 @@ import {
 import { resolveSandboxConfig } from "../sdk/sandbox/resolve.ts";
 import { runWithSandboxLifecycle } from "../sdk/sandbox/lifecycle.ts";
 import { resolveContextFileArgs } from "./contextFiles.ts";
+import { parseRepoRef } from "./issue.ts";
+import {
+  createDnKickstartIssuePayload,
+  dispatchDenoiseInvocation,
+  resolveDispatchRuntime,
+  waitForDenoiseDispatch,
+} from "../sdk/denoise/invocation.ts";
 import {
   buildCursorCloudKickstartPrompt,
   cursorCloudRepositoryUrlFromIssue,
@@ -98,6 +105,9 @@ type KickstartCliConfig = KickstartConfig & {
   denoiseTaskUrl?: string;
   /** True when the issue/context was chosen from the todo list or milestone stack. */
   fromQueue?: boolean;
+  runtime: string | null;
+  wait: boolean;
+  repository: string | null;
 };
 
 function parseVerbosity(value: string | undefined): "low" | "medium" | "high" {
@@ -155,6 +165,9 @@ export async function parseKickstartArgs(
   let skipPlan = false;
   let planOnly = false;
   let skipReview = false;
+  let runtime: string | null = null;
+  let wait = false;
+  let repository: string | null = null;
 
   const { contextFiles, rest: argsAfterContext } = resolveContextFileArgs(
     args,
@@ -207,6 +220,14 @@ export async function parseKickstartArgs(
       planOnly = true;
     } else if (arg === "--skip-review") {
       skipReview = true;
+    } else if (arg === "--runtime" && i + 1 < flagArgs.length) {
+      runtime = flagArgs[++i];
+    } else if (arg === "--wait") {
+      wait = true;
+    } else if (
+      (arg === "--repository" || arg === "-R") && i + 1 < flagArgs.length
+    ) {
+      repository = flagArgs[++i];
     } else if (arg === "--help" || arg === "-h") {
       showHelp();
       Deno.exit(0);
@@ -332,7 +353,96 @@ export async function parseKickstartArgs(
     skipPlan,
     planOnly,
     skipReview,
+    runtime,
+    wait,
+    repository,
   };
+}
+
+async function runKickstartRemoteDispatch(
+  config: KickstartCliConfig,
+): Promise<void> {
+  if (config.runtime == null) {
+    throw new Error("Internal error: remote kickstart requires --runtime.");
+  }
+  if (config.cursorCloud) {
+    throw new Error("--runtime cannot be combined with --cursor-cloud.");
+  }
+  let owner: string;
+  let repo: string;
+  if (config.repository != null) {
+    const parsed = parseRepoRef(config.repository);
+    if (!parsed) {
+      throw new Error(
+        `Invalid --repository "${config.repository}". Use owner/repo.`,
+      );
+    }
+    owner = parsed.owner;
+    repo = parsed.repo;
+  } else {
+    const remote = await getCurrentRepoFromRemote();
+    owner = remote.owner;
+    repo = remote.repo;
+  }
+  const agentLabel = config.agentModel
+    ? `${config.agentHarness}:${config.agentModel}`
+    : config.agentHarness;
+  let issueUrl: string | undefined;
+  let issueNumber: number | undefined;
+  if (config.denoiseTaskUrl?.trim()) {
+    issueUrl = config.denoiseTaskUrl.trim();
+  } else if (config.issueUrl?.trim()) {
+    const trimmed = config.issueUrl.trim();
+    if (isDenoiseTaskUrl(trimmed) || isGitHubIssueUrl(trimmed)) {
+      issueUrl = trimmed;
+    } else if (ISSUE_NUMBER_PATTERN.test(trimmed)) {
+      issueNumber = Number(trimmed.replace(/^#/, ""));
+    } else {
+      throw new Error(
+        "--runtime kickstart requires a GitHub issue URL, issue number, or Denoise task URL.",
+      );
+    }
+  } else {
+    throw new Error(
+      "--runtime kickstart requires an issue URL or number argument.",
+    );
+  }
+  const payload = createDnKickstartIssuePayload({
+    ...(issueUrl != null ? { issueUrl } : {}),
+    ...(issueNumber != null ? { issueNumber } : {}),
+    agent: agentLabel,
+    publish: config.publish,
+    ...(config.publish === "pr" ? { awp: true } : {}),
+    steer: config.steeringPrompt,
+    verbosity: config.verbosity,
+    pauseAfter: config.planOnly ? "plan" : undefined,
+    skipPlan: config.skipPlan ? true : undefined,
+    planFile: config.savedPlanName
+      ? `plans/${config.savedPlanName}.plan.md`
+      : undefined,
+  });
+  const resolvedRuntime = await resolveDispatchRuntime(
+    config.runtime,
+    owner,
+    repo,
+  );
+  const { dispatch_id } = await dispatchDenoiseInvocation({
+    owner,
+    repo,
+    eventType: "dn.kickstart_issue",
+    payload,
+    runtime: resolvedRuntime,
+    executionRepository: `${owner}/${repo}`,
+  });
+  formatInfo(`Queued kickstart dispatch ${dispatch_id}.`);
+  if (!config.wait) return;
+  const terminal = await waitForDenoiseDispatch(dispatch_id);
+  formatInfo(`Kickstart dispatch ${dispatch_id} finished with status ${
+    terminal.status ?? "unknown"
+  }.`);
+  if (terminal.status === "failed") {
+    throw new Error(terminal.error ?? "Kickstart dispatch failed.");
+  }
 }
 
 /**
@@ -354,6 +464,11 @@ function showHelp(): void {
   console.log(
     "  --publish <none|pr|direct> How to publish changes (default: none)",
   );
+  console.log(
+    "  --runtime <id>             Queue on a managed runtime (local, github_actions, device_runner:…, exe_dev:…)",
+  );
+  console.log("  --repository, -R <slug>    Planning repository for remote dispatch");
+  console.log("  --wait                     Block until the remote invocation finishes");
   console.log(
     "  --awp                    Alias for --publish pr (branches, commits, PRs)",
   );
@@ -830,6 +945,16 @@ export async function handleKickstart(
   } catch (e) {
     console.error(e instanceof Error ? e.message : String(e));
     Deno.exit(1);
+  }
+
+  if (config.runtime != null) {
+    try {
+      await runKickstartRemoteDispatch(config);
+      return;
+    } catch (e) {
+      console.error(e instanceof Error ? e.message : String(e));
+      Deno.exit(1);
+    }
   }
 
   if (config.milestoneAutoAdvance) {

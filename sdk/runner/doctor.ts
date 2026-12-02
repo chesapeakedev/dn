@@ -321,6 +321,7 @@ export async function detectRunnerCapabilities(
   return {
     operations: [
       "kickstart",
+      "meld",
       "denoise-task",
       "task-sync",
       "land",

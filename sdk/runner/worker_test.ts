@@ -16,6 +16,7 @@ import type {
 import {
   buildRunnerDenoiseTaskCommand,
   buildRunnerKickstartCommand,
+  buildRunnerMeldArgv,
   formatRunnerJobClaimLog,
   formatRunnerJobFailureMessage,
   formatRunnerJobOutcomeLog,
@@ -201,6 +202,69 @@ function progressEvent(
 function stream(text: string): ReadableStream<Uint8Array> {
   return new Blob([text]).stream();
 }
+
+Deno.test("buildRunnerKickstartCommand builds meld argv with secondary issues", async () => {
+  await withClearedAgentEnv(async () => {
+    const repoRoot = await checkoutWithAgent("codex");
+    try {
+      const meldJob = job();
+      meldJob.protocol_version = "1.1";
+      meldJob.operation = {
+        type: "meld",
+        plan_name: "issue-213",
+        issue_url: "https://github.com/chesapeakedev/dn/issues/213",
+        issue_numbers: [99],
+        agent: "codex",
+      };
+      const { argv } = await buildRunnerKickstartCommand(
+        meldJob,
+        ["/usr/local/bin/dn"],
+        repoRoot,
+      );
+      assertEquals(argv, [
+        "/usr/local/bin/dn",
+        "--unattended",
+        "--agent",
+        "codex",
+        "meld",
+        "--yes",
+        "--plan-name",
+        "issue-213",
+        "--target",
+        "github:issue:https://github.com/chesapeakedev/dn/issues/213",
+        "https://github.com/chesapeakedev/dn/issues/213",
+        "99",
+      ]);
+    } finally {
+      await Deno.remove(repoRoot, { recursive: true });
+    }
+  });
+});
+
+Deno.test("buildRunnerMeldArgv uses Denoise task URLs without github target", () => {
+  assertEquals(
+    buildRunnerMeldArgv(
+      {
+        type: "meld",
+        plan_name: "task-ref",
+        issue_url: "https://denoise.cloud/task/abc-123",
+        agent: "cursor",
+      },
+      "cursor",
+      "chesapeakedev/dn",
+    ),
+    [
+      "--unattended",
+      "--agent",
+      "cursor",
+      "meld",
+      "--yes",
+      "--plan-name",
+      "task-ref",
+      "https://denoise.cloud/task/abc-123",
+    ],
+  );
+});
 
 Deno.test("buildRunnerKickstartCommand constructs exact typed argv", async () => {
   await withClearedAgentEnv(async () => {

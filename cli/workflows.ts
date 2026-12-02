@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { handleWorkflowDispatch } from "./workflow/run.ts";
-import { handleWorkflowExec } from "./workflow/exec.ts";
 import {
   extractAgentFlag,
   installWorkflowSupport,
@@ -30,9 +29,6 @@ function showHelp(): void {
   console.log("  dn workflows <subcommand> [options]\n");
   console.log("Subcommands:");
   console.log("  dispatch   Trigger workflow_dispatch or repository_dispatch");
-  console.log(
-    "  exec       Validate and execute a canonical workflow in GitHub Actions",
-  );
   console.log("  list       Show installed vs canonical workflow templates");
   console.log("  install    Install missing canonical workflow templates");
   console.log(
@@ -52,7 +48,6 @@ function showHelp(): void {
   console.log("Examples:");
   console.log("  dn workflows dispatch release.yml");
   console.log("  dn workflows dispatch dn.init_stack --repo owner/repo --json");
-  console.log("  dn workflows exec dn.init_stack");
   console.log("  dn init workflows --agent claude");
   console.log("  dn workflows install --agent opencode --dry-run");
   console.log("  dn workflows validate --json");
@@ -211,8 +206,10 @@ export async function handleWorkflows(args: string[]): Promise<void> {
   }
 
   if (args[0] === "exec") {
-    await handleWorkflowExec(args.slice(1));
-    return;
+    console.error(
+      "dn workflows exec was removed. Canonical workflows run in GitHub Actions via chesapeakedev/dn-action.",
+    );
+    Deno.exit(1);
   }
 
   const { config, agent, rest } = parseConfigAndAgent(args);

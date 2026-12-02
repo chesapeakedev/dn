@@ -21,8 +21,9 @@ import {
   validateRunnerJob,
 } from "./types.ts";
 
-Deno.test("isSupportedRunnerProtocol accepts the current version only", () => {
+Deno.test("isSupportedRunnerProtocol accepts supported protocol versions", () => {
   assertEquals(isSupportedRunnerProtocol(RUNNER_PROTOCOL_VERSION), true);
+  assertEquals(isSupportedRunnerProtocol("1.0"), true);
   assertEquals(isSupportedRunnerProtocol("0.9"), false);
 });
 
@@ -88,6 +89,21 @@ function validJob(): RunnerJob {
 
 Deno.test("validateRunnerJob accepts a protocol v1 kickstart job", () => {
   assertEquals(validateRunnerJob(validJob(), "runner-1"), validJob());
+});
+
+Deno.test("validateRunnerJob accepts a meld job with secondary issue numbers", () => {
+  const job: RunnerJob = {
+    ...validJob(),
+    protocol_version: "1.1",
+    operation: {
+      type: "meld",
+      plan_name: "issue-12",
+      issue_url: "https://github.com/chesapeakedev/dn/issues/12",
+      issue_numbers: [34, 56],
+      agent: "codex",
+    },
+  };
+  assertEquals(validateRunnerJob(job), job);
 });
 
 Deno.test("validateRunnerJob accepts kickstart jobs for a different execution repo", () => {

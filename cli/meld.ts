@@ -44,6 +44,15 @@ import { resolveSandboxConfig } from "../sdk/sandbox/resolve.ts";
 import { runWithSandboxLifecycle } from "../sdk/sandbox/lifecycle.ts";
 import { promptAndAddToTodoList } from "../sdk/tasks/tasks.ts";
 import { resolveContextFileArgs } from "./contextFiles.ts";
+import { formatInfo } from "./output.ts";
+import { parseRepoRef } from "./issue.ts";
+import { isDenoiseTaskUrl } from "../sdk/denoise/taskUrl.ts";
+import {
+  createDnMeldIssuePlanPayload,
+  dispatchDenoiseInvocation,
+  resolveDispatchRuntime,
+  waitForDenoiseDispatch,
+} from "../sdk/denoise/invocation.ts";
 
 function isIssueReference(source: string): boolean {
   return isGitHubIssueUrl(source.trim());
@@ -76,6 +85,9 @@ interface MeldArgs {
   updateIssue: boolean;
   milestone: string | null;
   contextFiles: string[];
+  runtime: string | null;
+  wait: boolean;
+  repository: string | null;
 }
 
 async function parseArgs(
@@ -96,6 +108,9 @@ async function parseArgs(
   let updateIssue = false;
   let milestone: string | null = null;
   let issueUrl: string | null = null;
+  let runtime: string | null = null;
+  let wait = false;
+  let repository: string | null = null;
   const positionals: string[] = [];
 
   const { contextFiles, rest: argsAfterContext } = resolveContextFileArgs(
@@ -146,6 +161,14 @@ async function parseArgs(
       autoYes = true;
     } else if (arg === "--allow-cross-repo" || arg === "-A") {
       allowCrossRepo = true;
+    } else if (arg === "--runtime" && i + 1 < flagArgs.length) {
+      runtime = flagArgs[++i];
+    } else if (arg === "--wait") {
+      wait = true;
+    } else if (
+      (arg === "--repository" || arg === "-R") && i + 1 < flagArgs.length
+    ) {
+      repository = flagArgs[++i];
     } else if (arg === "--help" || arg === "-h") {
       showHelp();
       Deno.exit(0);
@@ -201,7 +224,93 @@ async function parseArgs(
     milestone,
     sandboxFlag,
     contextFiles,
+    runtime,
+    wait,
+    repository,
   };
+}
+
+function issueNumbersFromMeldSources(sources: string[]): number[] {
+  const numbers: number[] = [];
+  for (const source of sources) {
+    const trimmed = source.trim();
+    if (/^#?\d+$/.test(trimmed)) {
+      numbers.push(Number(trimmed.replace(/^#/, "")));
+      continue;
+    }
+    if (isGitHubIssueUrl(trimmed)) {
+      const match = trimmed.match(/\/issues\/(\d+)$/);
+      if (match) {
+        numbers.push(Number(match[1]));
+        continue;
+      }
+    }
+    throw new Error(
+      `--runtime requires GitHub issue numbers or URLs for meld sources (got "${trimmed}").`,
+    );
+  }
+  return numbers;
+}
+
+async function runMeldRemoteDispatch(args: MeldArgs): Promise<void> {
+  if (args.runtime == null) {
+    throw new Error("Internal error: remote meld requires --runtime.");
+  }
+  if (args.milestone != null) {
+    throw new Error("--runtime cannot be used with --milestone.");
+  }
+  let owner: string;
+  let repo: string;
+  if (args.repository != null) {
+    const parsed = parseRepoRef(args.repository);
+    if (!parsed) {
+      throw new Error(
+        `Invalid --repository "${args.repository}". Use owner/repo.`,
+      );
+    }
+    owner = parsed.owner;
+    repo = parsed.repo;
+  } else {
+    const remote = await getCurrentRepoFromRemote();
+    owner = remote.owner;
+    repo = remote.repo;
+  }
+  const resolvedRuntime = await resolveDispatchRuntime(args.runtime, owner, repo);
+  const agentLabel = args.agentModel
+    ? `${args.agentHarness}:${args.agentModel}`
+    : args.agentHarness;
+  let payload;
+  if (args.sources.length === 1 && isDenoiseTaskUrl(args.sources[0])) {
+    payload = createDnMeldIssuePlanPayload({
+      issueUrl: args.sources[0],
+      planName: args.planName ?? undefined,
+      agent: agentLabel,
+    });
+  } else {
+    const issueNumbers = issueNumbersFromMeldSources(args.sources);
+    payload = createDnMeldIssuePlanPayload({
+      issueNumbers,
+      planName: args.planName ?? undefined,
+      agent: agentLabel,
+    });
+  }
+  const { dispatch_id } = await dispatchDenoiseInvocation({
+    owner,
+    repo,
+    eventType: "dn.meld_issue_plan",
+    payload,
+    runtime: resolvedRuntime,
+    executionRepository: `${owner}/${repo}`,
+  });
+  formatInfo(`Queued meld dispatch ${dispatch_id}.`);
+  if (!args.wait) return;
+  const terminal = await waitForDenoiseDispatch(dispatch_id);
+  formatInfo(`Meld dispatch ${dispatch_id} finished with status ${
+    terminal.status ?? "unknown"
+  }.`);
+  if (terminal.status === "failed") {
+    throw new Error(terminal.error ?? "Meld dispatch failed.");
+  }
 }
 
 function showHelp(): void {
@@ -264,6 +373,11 @@ function showHelp(): void {
     "  --plan-name <name>      When targeting default plans (`plans/*.plan.md`), skip naming prompt",
   );
   console.log(
+    "  --runtime <id>          Queue on a managed runtime (local, github_actions, device_runner:…, exe_dev:…)",
+  );
+  console.log("  --repository, -R <slug> Planning repository for remote dispatch");
+  console.log("  --wait                  Block until the remote invocation finishes");
+  console.log(
     "  --workspace-root <path> Workspace root (default cwd / WORKSPACE_ROOT)",
   );
   console.log(
@@ -311,7 +425,40 @@ export async function handleMeld(
     milestone,
     sandboxFlag,
     contextFiles,
+    runtime,
+    wait,
+    repository,
   } = await parseArgs(args, globalAgent, globalSandbox, globalContextFiles);
+
+  if (runtime != null) {
+    try {
+      await runMeldRemoteDispatch({
+        sources,
+        outputPath,
+        mode,
+        agentHarness,
+        agentModel,
+        agentThinking,
+        planName,
+        workspaceRoot,
+        target,
+        overwrite,
+        dryRun,
+        autoYes,
+        allowCrossRepo,
+        updateIssue,
+        milestone,
+        contextFiles,
+        runtime,
+        wait,
+        repository,
+      });
+      return;
+    } catch (error) {
+      console.error(error instanceof Error ? error.message : String(error));
+      Deno.exit(1);
+    }
+  }
 
   if (milestone !== null && updateIssue) {
     console.error("Error: --milestone cannot be used with --update-issue.");

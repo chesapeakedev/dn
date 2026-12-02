@@ -473,6 +473,14 @@ export async function handleWorkflowDispatch(args: string[]): Promise<void> {
   const { owner, repo } = await resolveRepo(options.repo);
   const ref = options.ref ?? await getDefaultBranch(owner, repo);
 
+  const manifest = await loadWorkflowManifest();
+  const canonical = resolveManifestTemplate(options.selector, manifest);
+  if (canonical != null) {
+    console.warn(
+      `dn workflows dispatch for ${canonical.id} is deprecated. Use dn meld or dn kickstart with --runtime github_actions instead.`,
+    );
+  }
+
   try {
     const mode = await resolveRunMode(
       owner,

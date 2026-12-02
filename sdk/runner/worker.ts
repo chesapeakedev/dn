@@ -34,8 +34,10 @@ import type {
   RunnerLeaseResponse,
   RunnerProgressEvent,
 } from "./types.ts";
+import { isDenoiseTaskUrl } from "../denoise/taskUrl.ts";
 import {
   denoiseTaskToMarkdown,
+  type RunnerMeldOperation,
   repositoryFromIssueUrl,
   RUNNER_PROTOCOL_VERSION,
   validateRunnerJob,
@@ -370,6 +372,14 @@ export async function buildRunnerKickstartCommand(
       ],
     };
   }
+  if (job.operation.type === "meld") {
+    return {
+      argv: [
+        ...commandPrefix,
+        ...buildRunnerMeldArgv(job.operation, agent, job.repository),
+      ],
+    };
+  }
   return {
     argv: [
       ...commandPrefix,
@@ -393,6 +403,42 @@ export async function buildRunnerKickstartCommand(
       job.operation.issue_url,
     ],
   };
+}
+
+/** Builds argv tail for `dn meld --unattended` from a typed meld operation. */
+export function buildRunnerMeldArgv(
+  operation: RunnerMeldOperation,
+  agent: string,
+  repository: string,
+): string[] {
+  const argv = [
+    "--unattended",
+    "--agent",
+    agent,
+    "meld",
+    "--yes",
+    "--plan-name",
+    operation.plan_name,
+  ];
+  const primary = operation.issue_url?.trim() ??
+    String(operation.issue_number);
+  const extras = (operation.issue_numbers ?? []).map(String);
+  if (operation.issue_url && isDenoiseTaskUrl(operation.issue_url)) {
+    argv.push(operation.issue_url.trim());
+    for (const extra of extras) argv.push(extra);
+  } else {
+    argv.push("--target", `github:issue:${primary}`, primary);
+    for (const extra of extras) argv.push(extra);
+  }
+  if (operation.issue_url && isDenoiseTaskUrl(operation.issue_url)) {
+    return argv;
+  }
+  const crossRepoSource = operation.issue_url?.trim() ?? (
+    operation.issue_number != null
+      ? `https://github.com/${repository}/issues/${operation.issue_number}`
+      : primary
+  );
+  return [...argv, ...allowCrossRepoArgs(crossRepoSource, repository)];
 }
 
 function allowCrossRepoArgs(issueUrl: string, repository: string): string[] {
@@ -613,6 +659,14 @@ function formatRunnerJobTarget(job: RunnerJob): string {
   if (operation.type === "kickstart") {
     return issueShorthand(operation.issue_url);
   }
+  if (operation.type === "meld") {
+    if (operation.issue_url) {
+      return isDenoiseTaskUrl(operation.issue_url)
+        ? operation.issue_url
+        : issueShorthand(operation.issue_url);
+    }
+    return `${job.repository}#${operation.issue_number}`;
+  }
   if (operation.type === "denoise-task") {
     return `${operation.task_document.id} "${operation.task_document.title}"`;
   }
@@ -638,7 +692,9 @@ function formatRunnerJobTarget(job: RunnerJob): string {
 export function formatRunnerJobClaimLog(job: RunnerJob): string {
   const operation = job.operation;
   const details: string[] = [operation.type];
-  if (operation.type !== "sync" && operation.type !== "init_stack") {
+  if (
+    operation.type !== "sync" && operation.type !== "init_stack"
+  ) {
     details.push(operation.agent);
   }
   if (

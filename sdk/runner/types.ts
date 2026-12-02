@@ -1,6 +1,8 @@
 // Copyright 2026 Chesapeake Computing
 // SPDX-License-Identifier: Apache-2.0
 
+import { isDenoiseTaskUrl } from "../denoise/taskUrl.ts";
+
 /**
  * Agent harness identifiers accepted on the runner wire.
  * Keep in sync with {@link AgentHarness} in `sdk/github/agentHarness.ts`.
@@ -25,13 +27,15 @@ export type AgentHarness = RunnerWireAgentHarness;
 export type PublishMode = RunnerWirePublishMode;
 
 /** Current version of the Denoise device-runner protocol. */
-export const RUNNER_PROTOCOL_VERSION = "1.0" as const;
+export const RUNNER_PROTOCOL_VERSION = "1.1" as const;
 
 /** Oldest device-runner protocol this release of dn can speak. */
 export const MINIMUM_RUNNER_PROTOCOL_VERSION = "1.0" as const;
 
 /** Version identifiers accepted by this release of dn. */
-export type RunnerProtocolVersion = typeof RUNNER_PROTOCOL_VERSION;
+export type RunnerProtocolVersion =
+  | typeof RUNNER_PROTOCOL_VERSION
+  | typeof MINIMUM_RUNNER_PROTOCOL_VERSION;
 
 /**
  * How a denoise runner realizes “harness + dn against a repo somewhere.”
@@ -95,6 +99,7 @@ export interface RunnerRepositoryReadiness {
 /** Typed capability tokens advertised by a device runner. */
 export type RunnerCapabilityOperation =
   | "kickstart"
+  | "meld"
   | "denoise-task"
   | "task-sync"
   | "land"
@@ -330,6 +335,22 @@ export function validateDenoiseTaskDocument(
   return task as unknown as DenoiseTaskDocument;
 }
 
+/** Meld job dispatched to a device runner. */
+export interface RunnerMeldOperation {
+  /** Discriminator for meld operations. */
+  type: "meld";
+  /** Plan file basename under `plans/` (without `.plan.md`). */
+  plan_name: string;
+  /** Canonical GitHub issue URL or Denoise task URL for the primary source. */
+  issue_url?: string;
+  /** GitHub issue number in the registered repository when URL is omitted. */
+  issue_number?: number;
+  /** Extra GitHub issue numbers merged as additional meld sources. */
+  issue_numbers?: number[];
+  /** Installed local agent harness selected for the job. */
+  agent: AgentHarness;
+}
+
 /** Kickstart job dispatched to a device runner. */
 export interface RunnerKickstartOperation {
   /** Discriminator that prevents generic remote execution. */
@@ -423,6 +444,7 @@ export interface RunnerInitStackOperation {
 /** Typed operation union reserved for future protocol additions. */
 export type RunnerOperation =
   | RunnerKickstartOperation
+  | RunnerMeldOperation
   | RunnerDenoiseTaskOperation
   | RunnerLandOperation
   | RunnerSyncOperation
@@ -765,7 +787,8 @@ export interface RunnerProgressEvent {
 export function isSupportedRunnerProtocol(
   value: string,
 ): value is RunnerProtocolVersion {
-  return value === RUNNER_PROTOCOL_VERSION;
+  return value === RUNNER_PROTOCOL_VERSION ||
+    value === MINIMUM_RUNNER_PROTOCOL_VERSION;
 }
 
 /** Returns true when a value is a known {@link RunnerProviderId}. */
@@ -953,6 +976,48 @@ export function validateRunnerJob(
         `Runner job denoise-task belongs to ${taskRepository}, not ${repository}.`,
       );
     }
+  } else if (job.operation.type === "meld") {
+    if (typeof job.operation.plan_name !== "string" ||
+      job.operation.plan_name.trim() === ""
+    ) {
+      throw new Error("Meld jobs require a non-empty plan_name.");
+    }
+    if (
+      !["opencode", "cursor", "claude", "codex", "copilot"].includes(
+        job.operation.agent,
+      )
+    ) {
+      throw new Error("Runner job has an unsupported agent harness.");
+    }
+    const hasUrl = job.operation.issue_url != null &&
+      job.operation.issue_url.trim() !== "";
+    const hasNumber = job.operation.issue_number != null &&
+      Number.isInteger(job.operation.issue_number) &&
+      job.operation.issue_number > 0;
+    if (hasUrl === hasNumber) {
+      throw new Error(
+        "Meld jobs require exactly one of issue_url or issue_number.",
+      );
+    }
+    if (job.operation.issue_numbers != null) {
+      if (
+        !Array.isArray(job.operation.issue_numbers) ||
+        !job.operation.issue_numbers.every((value) =>
+          Number.isInteger(value) && value > 0
+        )
+      ) {
+        throw new Error(
+          "Meld jobs require issue_numbers to be positive integers when set.",
+        );
+      }
+    }
+    if (hasUrl) {
+      const issueUrl = job.operation.issue_url!.trim();
+      if (!isDenoiseTaskUrl(issueUrl)) {
+        repositoryFromIssueUrl(issueUrl);
+        assertIssueUrlMatchesRepository(issueUrl, repository);
+      }
+    }
   } else if (job.operation.type === "kickstart") {
     if (
       job.operation.publish !== "none" &&
@@ -1065,7 +1130,7 @@ export function validateRunnerJob(
     }
   } else {
     throw new Error(
-      "Runner protocol v1 only permits kickstart, loop, denoise-task, land, sync, or init_stack jobs.",
+      "Runner protocol only permits kickstart, meld, loop, denoise-task, land, sync, or init_stack jobs.",
     );
   }
   if (
