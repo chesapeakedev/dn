@@ -5,8 +5,14 @@
  * Owner-session helpers for Denoise `POST /api/github/dispatch`.
  */
 
-import { loadWorkflowManifest, validateDispatchPayload } from "../workflows/mod.ts";
-import { githubActionsRunnerId, type KickstartInvocationSource } from "../runner/types.ts";
+import {
+  loadWorkflowManifest,
+  validateDispatchPayload,
+} from "../workflows/mod.ts";
+import {
+  githubActionsRunnerId,
+  type KickstartInvocationSource,
+} from "../runner/types.ts";
 import { loadRunnerCredential } from "../runner/config.ts";
 import { DEFAULT_DENOISE_API_URL } from "../runner/client.ts";
 import { denoiseApiRequest } from "./client.ts";
@@ -277,7 +283,9 @@ export async function dispatchDenoiseInvocation(
   );
 
   if (typeof response.dispatch_id !== "string") {
-    throw new Error(response.error ?? "Denoise dispatch did not return dispatch_id.");
+    throw new Error(
+      response.error ?? "Denoise dispatch did not return dispatch_id.",
+    );
   }
   return { dispatch_id: response.dispatch_id };
 }
@@ -292,7 +300,8 @@ export async function fetchDenoiseDispatchStatus(
 ): Promise<DenoiseDispatchRunRecord> {
   const githubToken = options.githubToken ?? await resolveGitHubToken();
   const credential = await loadRunnerCredential();
-  const apiUrl = options.apiUrl ?? credential?.api_url ?? DEFAULT_DENOISE_API_URL;
+  const apiUrl = options.apiUrl ?? credential?.api_url ??
+    DEFAULT_DENOISE_API_URL;
   return await denoiseApiRequest<DenoiseDispatchRunRecord>(
     "GET",
     `/api/github/dispatch/${encodeURIComponent(dispatchId)}`,

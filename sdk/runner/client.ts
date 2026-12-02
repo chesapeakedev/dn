@@ -4,6 +4,7 @@
 import type {
   RunnerCapabilities,
   RunnerCredentialRotation,
+  RunnerProtocolVersion,
   RunnerDenoiseTaskRequest,
   RunnerHeartbeat,
   RunnerHeartbeatResponse,
@@ -38,7 +39,7 @@ export interface RunnerPairingDevice {
   /** Installed dn version. */
   dn_version: string;
   /** Runner protocol requested during pairing. */
-  protocol_version: "1.0";
+  protocol_version: RunnerProtocolVersion;
   /** Capabilities detected before pairing. */
   capabilities: RunnerCapabilities;
   /** Previously trusted repository slugs, without paths. */

@@ -275,7 +275,11 @@ async function runMeldRemoteDispatch(args: MeldArgs): Promise<void> {
     owner = remote.owner;
     repo = remote.repo;
   }
-  const resolvedRuntime = await resolveDispatchRuntime(args.runtime, owner, repo);
+  const resolvedRuntime = await resolveDispatchRuntime(
+    args.runtime,
+    owner,
+    repo,
+  );
   const agentLabel = args.agentModel
     ? `${args.agentHarness}:${args.agentModel}`
     : args.agentHarness;
@@ -305,9 +309,11 @@ async function runMeldRemoteDispatch(args: MeldArgs): Promise<void> {
   formatInfo(`Queued meld dispatch ${dispatch_id}.`);
   if (!args.wait) return;
   const terminal = await waitForDenoiseDispatch(dispatch_id);
-  formatInfo(`Meld dispatch ${dispatch_id} finished with status ${
-    terminal.status ?? "unknown"
-  }.`);
+  formatInfo(
+    `Meld dispatch ${dispatch_id} finished with status ${
+      terminal.status ?? "unknown"
+    }.`,
+  );
   if (terminal.status === "failed") {
     throw new Error(terminal.error ?? "Meld dispatch failed.");
   }
@@ -375,8 +381,12 @@ function showHelp(): void {
   console.log(
     "  --runtime <id>          Queue on a managed runtime (local, github_actions, device_runner:…, exe_dev:…)",
   );
-  console.log("  --repository, -R <slug> Planning repository for remote dispatch");
-  console.log("  --wait                  Block until the remote invocation finishes");
+  console.log(
+    "  --repository, -R <slug> Planning repository for remote dispatch",
+  );
+  console.log(
+    "  --wait                  Block until the remote invocation finishes",
+  );
   console.log(
     "  --workspace-root <path> Workspace root (default cwd / WORKSPACE_ROOT)",
   );

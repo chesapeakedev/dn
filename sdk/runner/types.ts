@@ -977,7 +977,8 @@ export function validateRunnerJob(
       );
     }
   } else if (job.operation.type === "meld") {
-    if (typeof job.operation.plan_name !== "string" ||
+    if (
+      typeof job.operation.plan_name !== "string" ||
       job.operation.plan_name.trim() === ""
     ) {
       throw new Error("Meld jobs require a non-empty plan_name.");

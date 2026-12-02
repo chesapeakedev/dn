@@ -37,9 +37,9 @@ import type {
 import { isDenoiseTaskUrl } from "../denoise/taskUrl.ts";
 import {
   denoiseTaskToMarkdown,
-  type RunnerMeldOperation,
   repositoryFromIssueUrl,
   RUNNER_PROTOCOL_VERSION,
+  type RunnerMeldOperation,
   validateRunnerJob,
 } from "./types.ts";
 import { applyTaskSyncOp, listNativeTasks } from "../tasks/tasks.ts";

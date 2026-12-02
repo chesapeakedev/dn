@@ -437,9 +437,11 @@ async function runKickstartRemoteDispatch(
   formatInfo(`Queued kickstart dispatch ${dispatch_id}.`);
   if (!config.wait) return;
   const terminal = await waitForDenoiseDispatch(dispatch_id);
-  formatInfo(`Kickstart dispatch ${dispatch_id} finished with status ${
-    terminal.status ?? "unknown"
-  }.`);
+  formatInfo(
+    `Kickstart dispatch ${dispatch_id} finished with status ${
+      terminal.status ?? "unknown"
+    }.`,
+  );
   if (terminal.status === "failed") {
     throw new Error(terminal.error ?? "Kickstart dispatch failed.");
   }
@@ -467,8 +469,12 @@ function showHelp(): void {
   console.log(
     "  --runtime <id>             Queue on a managed runtime (local, github_actions, device_runner:…, exe_dev:…)",
   );
-  console.log("  --repository, -R <slug>    Planning repository for remote dispatch");
-  console.log("  --wait                     Block until the remote invocation finishes");
+  console.log(
+    "  --repository, -R <slug>    Planning repository for remote dispatch",
+  );
+  console.log(
+    "  --wait                     Block until the remote invocation finishes",
+  );
   console.log(
     "  --awp                    Alias for --publish pr (branches, commits, PRs)",
   );
