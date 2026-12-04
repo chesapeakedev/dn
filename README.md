@@ -107,6 +107,9 @@ the [JSR guide for Node.js](https://jsr.io/docs/with/node) and the
 
 ## Explore dn
 
+Try the [Mailroom example](examples/ade/README.md) to see the automation SDK
+behind a local-first issue triage board with email-style work requests.
+
 The [dn command reference](https://docs.denoise.cloud/dn/command-reference/)
 covers command options. Read the
 [GitHub context guide](https://docs.denoise.cloud/dn/github-context/) for issue,

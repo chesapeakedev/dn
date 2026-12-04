@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f4f4ef" />
+    <title>Mailroom — dn</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <div class="shell">
+      <aside class="sidebar">
+        <a class="brand" href="/" aria-label="Mailroom home">
+          <span class="brand-mark">d</span>
+          <span><strong>dn</strong><small>MAILROOM</small></span>
+        </a>
+        <div class="workspace-label">WORKSPACE</div>
+        <div class="repo-card">
+          <span class="repo-icon">◈</span>
+          <span id="repo-name">Connecting…</span>
+          <span class="online-dot"></span>
+        </div>
+        <nav class="nav-list" aria-label="Mailbox views">
+          <a class="nav-link selected" href="#board"><span>▤</span> Board <kbd>⌘
+              1</kbd></a>
+          <a class="nav-link" href="#inbox"><span>✉</span> Inbox <b
+              id="inbox-count"
+            >—</b></a>
+          <a class="nav-link" href="#ready"><span>◷</span> Ready <b
+              id="ready-count"
+            >—</b></a>
+          <a class="nav-link" href="#done"><span>✓</span> Done <b
+              id="done-count"
+            >—</b></a>
+        </nav>
+        <div class="sidebar-bottom">
+          <div class="agent-status">
+            <span class="online-dot"></span><span>Local agent ready</span>
+          </div>
+          <p>
+            Requests stay in this checkout. Work runs through dn on your
+            machine.
+          </p>
+          <a
+            href="https://docs.denoise.cloud/"
+            target="_blank"
+            rel="noreferrer"
+          >About dn <span>↗</span></a>
+        </div>
+      </aside>
+
+      <main id="board" class="main">
+        <header class="topbar">
+          <div class="breadcrumbs">
+            <span>Personal ADE</span><span class="slash">/</span><strong
+            >Board</strong>
+          </div>
+          <div class="top-actions">
+            <span class="local-badge"><span class="online-dot"></span> LOCAL
+              WORKSPACE</span>
+            <button
+              id="refresh-button"
+              class="icon-button"
+              title="Refresh issues"
+              aria-label="Refresh issues"
+            >
+              ↻
+            </button>
+            <div class="avatar" title="Your local workspace">M</div>
+          </div>
+        </header>
+
+        <section class="page-heading">
+          <div>
+            <div class="eyebrow">YOUR DEVELOPMENT INBOX</div>
+            <h1>Good work starts with a good brief.</h1>
+            <p>
+              Turn an issue into a thoughtful request. dn takes it from there.
+            </p>
+          </div>
+          <button id="new-request-button" class="primary-button" disabled>
+            <span>＋</span> Write a request
+          </button>
+        </section>
+
+        <section class="board-toolbar" aria-label="Board controls">
+          <div class="view-tabs">
+            <button class="tab active">My board</button>
+            <button class="tab" disabled>All issues</button>
+          </div>
+          <div class="board-meta">
+            <span id="issue-total">Loading issues…</span><span
+              class="meta-divider"
+            ></span><span>Ranked by dn peek</span>
+          </div>
+        </section>
+
+        <div id="load-error" class="load-error" hidden></div>
+        <section class="board-grid" aria-label="Issue workflow board">
+          <section class="column" id="inbox">
+            <header class="column-heading">
+              <div>
+                <span class="column-dot inbox-dot"></span><h2>Inbox</h2><span
+                  class="column-count"
+                  id="column-inbox-count"
+                >0</span>
+              </div>
+              <button class="column-menu" aria-label="Inbox options">
+                ···
+              </button>
+            </header>
+            <p class="column-caption">Worth a look, ranked for you</p>
+            <div id="inbox-cards" class="card-stack"></div>
+            <div id="inbox-empty" class="empty-state" hidden>
+              <span>✉</span><strong>Inbox is clear</strong><small>Open issues
+                from this repository will appear here.</small>
+            </div>
+          </section>
+          <section class="column" id="ready">
+            <header class="column-heading">
+              <div>
+                <span class="column-dot ready-dot"></span><h2>Ready</h2><span
+                  class="column-count"
+                  id="column-ready-count"
+                >0</span>
+              </div>
+              <button class="column-menu" aria-label="Ready options">
+                ···
+              </button>
+            </header>
+            <p class="column-caption">Requests waiting for a run</p>
+            <div id="ready-cards" class="card-stack"></div>
+            <div id="ready-empty" class="empty-state">
+              <span>✎</span><strong>Write your first brief</strong><small>Pick
+                an issue and tell dn what a good outcome looks like.</small>
+            </div>
+          </section>
+          <section class="column" id="working">
+            <header class="column-heading">
+              <div>
+                <span class="column-dot working-dot"></span><h2>
+                  In progress
+                </h2><span class="column-count" id="column-working-count"
+                >0</span>
+              </div>
+              <button class="column-menu" aria-label="In progress options">
+                ···
+              </button>
+            </header>
+            <p class="column-caption">dn is working through the request</p>
+            <div id="working-cards" class="card-stack"></div>
+            <div id="working-empty" class="empty-state">
+              <span>◷</span><strong>Nothing running</strong><small>Start
+                research, planning, or kickstart from a request.</small>
+            </div>
+          </section>
+          <section class="column" id="done">
+            <header class="column-heading">
+              <div>
+                <span class="column-dot done-dot"></span><h2>Done</h2><span
+                  class="column-count"
+                  id="column-done-count"
+                >0</span>
+              </div>
+              <button class="column-menu" aria-label="Done options">···</button>
+            </header>
+            <p class="column-caption">Completed in this workspace</p>
+            <div id="done-cards" class="card-stack"></div>
+            <div id="done-empty" class="empty-state">
+              <span>✓</span><strong>Ready when you are</strong><small>Completed
+                kickstarts will land here.</small>
+            </div>
+          </section>
+        </section>
+        <footer class="main-footer">
+          <span>MAILROOM PREVIEW</span><span>Thoughtful input in. Useful work
+            out.</span><span>Powered by <strong>dn automation</strong></span>
+        </footer>
+      </main>
+    </div>
+
+    <dialog id="compose-dialog" class="compose-dialog">
+      <form id="compose-form" method="dialog">
+        <header class="compose-header">
+          <div>
+            <div class="eyebrow">NEW WORK REQUEST</div>
+            <h2>Write a good brief.</h2>
+          </div>
+          <button
+            type="button"
+            id="close-compose"
+            class="icon-button"
+            aria-label="Close"
+          >
+            ×
+          </button>
+        </header>
+        <label class="compose-row"><span>To</span><div
+            id="compose-to"
+            class="to-field"
+          >
+            Choose an issue from your inbox
+          </div></label>
+        <label class="compose-row"><span>Subject</span><input
+            id="compose-subject"
+            name="subject"
+            required
+            maxlength="120"
+            placeholder="What should this work accomplish?"
+          /></label>
+        <label class="message-label" for="compose-message">Your request</label>
+        <textarea
+          id="compose-message"
+          name="message"
+          required
+          rows="8"
+          placeholder="Share the outcome you want, relevant context, and any constraints. A clear brief helps dn plan the work well."
+        ></textarea>
+        <div class="compose-hint">
+          <span>✦</span><span>Write this like a note to a teammate. dn will use
+            it as guidance for research, planning, or implementation.</span>
+        </div>
+        <div class="compose-footer">
+          <span id="compose-feedback" class="form-feedback"></span><button
+            type="submit"
+            id="save-request"
+            class="primary-button"
+            disabled
+          >
+            Save request <span>→</span>
+          </button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="result-dialog" class="result-dialog">
+      <header class="compose-header">
+        <div>
+          <div class="eyebrow">AUTOMATION UPDATE</div>
+          <h2 id="result-title">Request update</h2>
+        </div>
+        <button
+          type="button"
+          id="close-result"
+          class="icon-button"
+          aria-label="Close"
+        >
+          ×
+        </button>
+      </header>
+      <p id="result-summary"></p><a
+        id="result-artifact"
+        class="artifact-link"
+        target="_blank"
+        rel="noreferrer"
+      ></a>
+      <pre id="result-error" class="result-error" hidden></pre>
+    </dialog>
+  </body>
+</html>
