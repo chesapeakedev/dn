@@ -34,7 +34,7 @@ import {
 import {
   type ResearchRunConfig,
   runResearchPhase,
-} from "../kickstart/research.ts";
+} from "../sdk/automation/mod.ts";
 import { sanitizePlanName } from "../kickstart/planName.ts";
 import { resolveContextFileArgs } from "./contextFiles.ts";
 import { formatInfo } from "../kickstart/output.ts";

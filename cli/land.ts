@@ -23,7 +23,7 @@ import {
   discoverTestPlanFile,
 } from "../sdk/land/discover.ts";
 import { runLandRfcComplete } from "../sdk/land/rfcComplete.ts";
-import { runLandPhase } from "../sdk/land/run.ts";
+import { runLandPhase } from "../sdk/automation/mod.ts";
 import { runLandSingle } from "../sdk/land/single.ts";
 import { runIssueTestPlanFromPlan } from "../sdk/testplan/run.ts";
 import { resolveContextFileArgs } from "./contextFiles.ts";

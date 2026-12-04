@@ -84,6 +84,27 @@ Choose the paired device as the destination when you start a kickstart in
 denoise. For prerequisites, troubleshooting, and runner management, see the
 [developer device runner guide](https://docs.denoise.cloud/runners/device-runners/).
 
+## Drive dn automation with Deno
+
+The JSR package exposes the same local workflow functions used by the CLI.
+Import them from `jsr:@chesapeake/dn/automation` in a Deno application. The
+[`examples/kickstart.ts`](examples/kickstart.ts) script runs kickstart for a
+GitHub issue in the current workspace:
+
+Run it with the permissions and agent harness required by your workflow:
+
+```bash
+cd examples
+deno run -A kickstart.ts \
+  https://github.com/owner/repo/issues/123
+```
+
+JSR packages can be installed in Node projects through JSR's npm compatibility
+layer. The workflow functions shown here use Deno runtime APIs, so this example
+requires Deno; npm compatibility does not supply those runtime APIs to Node. See
+the [JSR guide for Node.js](https://jsr.io/docs/with/node) and the
+[npm compatibility guide](https://jsr.io/docs/npm-compatibility).
+
 ## Explore dn
 
 The [dn command reference](https://docs.denoise.cloud/dn/command-reference/)

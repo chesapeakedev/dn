@@ -51,7 +51,8 @@ changes for a high JSR package score.
 Guidelines aligned with https://jsr.io/docs/publishing-packages:
 
 - Public API surface is explicit and intentional
-  - Export only supported APIs from `sdk/index.ts` and other entrypoints
+  - Export only supported APIs from `sdk/mod.ts`, `sdk/automation/`, and other
+    entrypoints
   - Avoid leaking internal types, helpers, or file paths
 - Types are complete and accurate
   - All exported symbols must be fully typed
@@ -138,8 +139,8 @@ _maintain parity with README.md_
   - `orchestrator.ts` - Full workflow coordination and state transitions
   - `artifacts.ts` - Generated artifacts (plans, prompts, reports)
 - **`sdk/`** - Public APIs for the dn project
-  - `index.ts` - Primary SDK export surface
-  - `client.ts` - Programmatic interface to dn workflows
+  - `mod.ts` - Primary SDK export surface
+  - `automation/` - Programmatic workflow entry points shared with the CLI
   - `types.ts` - Shared public types and contracts
 
 ## Error Handling

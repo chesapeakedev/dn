@@ -7,12 +7,12 @@
  * Runs the canonical planning workflow from one or more sources.
  */
 
-import type { KickstartConfig } from "../kickstart/lib.ts";
+import type { KickstartConfig } from "../sdk/automation/mod.ts";
 import {
   fillEmptyIssueSections,
   generateMilestoneDescription,
-  runMeldPhase,
 } from "../kickstart/lib.ts";
+import { runMeldPhase } from "../sdk/automation/mod.ts";
 import type {
   AgentHarness,
   AgentSelection,

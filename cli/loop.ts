@@ -7,8 +7,11 @@
  * Runs only the loop phase (Steps 4-7: implement, completion, lint, artifacts, validate)
  */
 
-import type { KickstartConfig, LoopPhaseResult } from "../kickstart/lib.ts";
-import { runLoopPhase } from "../kickstart/lib.ts";
+import type {
+  KickstartConfig,
+  LoopPhaseResult,
+} from "../sdk/automation/mod.ts";
+import { runLoopPhase } from "../sdk/automation/mod.ts";
 import { getCurrentRepoFromRemote } from "../sdk/github/github-gql.ts";
 import {
   fetchIssueFromUrl,

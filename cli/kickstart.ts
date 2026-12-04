@@ -7,8 +7,8 @@
  * Runs the full kickstart workflow (plan + implement phases)
  */
 
-import type { KickstartConfig } from "../kickstart/lib.ts";
-import { runFullKickstart } from "../kickstart/lib.ts";
+import type { KickstartConfig } from "../sdk/automation/mod.ts";
+import { runFullKickstart } from "../sdk/automation/mod.ts";
 import { resolve } from "@std/path";
 import { runScoring } from "../kickstart/score.ts";
 import { isGitHubIssueUrl } from "../sdk/meld/mod.ts";

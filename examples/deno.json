@@ -1,0 +1,5 @@
+{
+  "imports": {
+    "@chesapeake/dn/automation": "jsr:@chesapeake/dn@^0.0.57/automation"
+  }
+}
