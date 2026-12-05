@@ -1,6 +1,8 @@
 // Copyright 2026 Chesapeake Computing
 // SPDX-License-Identifier: Apache-2.0
 
+import { getEnvironmentVariable } from "../runtime/environment.ts";
+
 /** Default wall-clock budget for the plan agent phase (10 minutes). */
 export const DEFAULT_PLAN_TIMEOUT_MS = 600_000;
 
@@ -9,7 +11,7 @@ export const DEFAULT_IMPLEMENT_TIMEOUT_MS = 1_200_000;
 
 /** Parses a positive integer from an environment variable, or returns undefined. */
 export function parsePositiveIntEnv(name: string): number | undefined {
-  const raw = Deno.env.get(name)?.trim();
+  const raw = getEnvironmentVariable(name)?.trim();
   if (!raw) return undefined;
   const value = parseInt(raw, 10);
   return Number.isFinite(value) && value > 0 ? value : undefined;

@@ -1,3 +1,4 @@
+import { readTextFile } from "../sdk/runtime/files.ts";
 // Copyright 2026 Chesapeake Computing
 // SPDX-License-Identifier: Apache-2.0
 
@@ -45,7 +46,7 @@ export async function readIncludedSystemPrompt(
 
   for (const path of candidates) {
     try {
-      return await Deno.readTextFile(path);
+      return await readTextFile(path);
     } catch {
       // try next
     }

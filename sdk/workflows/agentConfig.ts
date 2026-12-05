@@ -1,7 +1,15 @@
 // Copyright 2026 Chesapeake Computing
 // SPDX-License-Identifier: Apache-2.0
 
-import { dirname, join } from "@std/path";
+import {
+  isNotFoundError,
+  makeDirectory,
+  readTextFile,
+  removePath,
+  statInfo,
+  writeTextFile,
+} from "../runtime/files.ts";
+import { dirname, join } from "../runtime/path.ts";
 import {
   type AgentHarness,
   parseAgentHarness,
@@ -9,7 +17,7 @@ import {
 import { parseDnSandboxConfig } from "../sandbox/config.ts";
 import type { DnSandboxConfig } from "../sandbox/types.ts";
 import { validateSandboxPrerequisites } from "../sandbox/validate.ts";
-import { $ } from "$dax";
+import { $ } from "@david/dax";
 import { computeSha256 } from "./mod.ts";
 import { resolveDnConfig } from "../config/resolve.ts";
 
@@ -141,7 +149,7 @@ export function formatDnWorkflowAgentConfig(
 
 async function readSupportTemplate(url: URL): Promise<string> {
   if (url.protocol === "file:") {
-    return await Deno.readTextFile(url);
+    return await readTextFile(url);
   }
   const response = await fetch(url);
   if (!response.ok) {
@@ -201,8 +209,8 @@ async function refreshInstallAgentScript(
   const content = await readSupportTemplate(INSTALL_SCRIPT_TEMPLATE_URL);
   const dryRun = options.dryRun === true;
   if (!dryRun) {
-    await Deno.mkdir(dirname(scriptPath), { recursive: true });
-    await Deno.writeTextFile(scriptPath, content);
+    await makeDirectory(dirname(scriptPath), { recursive: true });
+    await writeTextFile(scriptPath, content);
   }
   return {
     path: scriptPath,
@@ -221,13 +229,13 @@ export async function removeLegacyInstallScript(
 ): Promise<"missing" | "removed" | "modified"> {
   const scriptPath = join(repoRoot, DN_INSTALL_SCRIPT_REL_PATH);
   try {
-    const installed = await Deno.readTextFile(scriptPath);
+    const installed = await readTextFile(scriptPath);
     const canonical = await readSupportTemplate(INSTALL_SCRIPT_TEMPLATE_URL);
     if (installed !== canonical) return "modified";
-    if (options.dryRun !== true) await Deno.remove(scriptPath);
+    if (options.dryRun !== true) await removePath(scriptPath);
     return "removed";
   } catch (error) {
-    if (error instanceof Deno.errors.NotFound) return "missing";
+    if (isNotFoundError(error)) return "missing";
     throw error;
   }
 }
@@ -248,12 +256,12 @@ export async function getInstallScriptStatus(
 ): Promise<"missing" | "current" | "outdated"> {
   const scriptPath = join(repoRoot, DN_INSTALL_SCRIPT_REL_PATH);
   try {
-    const installed = await Deno.readTextFile(scriptPath);
+    const installed = await readTextFile(scriptPath);
     const expected = await expectedInstallScriptChecksum();
     const installedChecksum = await computeSha256(installed);
     return installedChecksum === expected ? "current" : "outdated";
   } catch (error) {
-    if (error instanceof Deno.errors.NotFound) {
+    if (isNotFoundError(error)) {
       return "missing";
     }
     throw error;
@@ -304,10 +312,10 @@ function parseGitHubRemoteUrl(
 
 async function pathExists(path: string): Promise<boolean> {
   try {
-    await Deno.stat(path);
+    await statInfo(path);
     return true;
   } catch (error) {
-    if (error instanceof Deno.errors.NotFound) return false;
+    if (isNotFoundError(error)) return false;
     throw error;
   }
 }

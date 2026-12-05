@@ -5,6 +5,13 @@
  * Per-repository configuration storage in ~/.dn/config.json
  */
 
+import {
+  makeDirectory,
+  readTextFile,
+  statInfo,
+  writeTextFile,
+} from "../runtime/files.ts";
+import { getEnvironmentVariable } from "../runtime/environment.ts";
 import type { AgentHarness } from "../github/agentHarness.ts";
 import type { DnUserDefaults, DnUserRepoOverride } from "../config/types.ts";
 
@@ -25,8 +32,8 @@ export interface DnConfig {
  * Returns the dn home directory (~/.dn on Unix).
  */
 function getDnHomeDir(): string {
-  const home = Deno.env.get("HOME");
-  const appData = Deno.env.get("APPDATA");
+  const home = getEnvironmentVariable("HOME");
+  const appData = getEnvironmentVariable("APPDATA");
   if (appData) {
     return `${appData.replace(/\//g, "\\")}\\dn`;
   }
@@ -49,9 +56,9 @@ function getConfigPath(): string {
 async function ensureDnDir(): Promise<void> {
   const dir = getDnHomeDir();
   try {
-    await Deno.stat(dir);
+    await statInfo(dir);
   } catch {
-    await Deno.mkdir(dir, { recursive: true });
+    await makeDirectory(dir, { recursive: true });
   }
 }
 
@@ -61,7 +68,7 @@ async function ensureDnDir(): Promise<void> {
 export async function loadConfig(): Promise<DnConfig> {
   const path = getConfigPath();
   try {
-    const content = await Deno.readTextFile(path);
+    const content = await readTextFile(path);
     const parsed = JSON.parse(content) as Partial<DnConfig>;
     return {
       ...(parsed.defaults ? { defaults: parsed.defaults } : {}),
@@ -78,7 +85,7 @@ export async function loadConfig(): Promise<DnConfig> {
 export async function saveConfig(config: DnConfig): Promise<void> {
   await ensureDnDir();
   const path = getConfigPath();
-  await Deno.writeTextFile(path, JSON.stringify(config, null, 2));
+  await writeTextFile(path, JSON.stringify(config, null, 2));
 }
 
 /**

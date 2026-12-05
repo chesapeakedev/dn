@@ -5,7 +5,8 @@
  * Strict-mode guardrails from project `dn.json`.
  */
 
-import { relative } from "@std/path";
+import { isNotFoundError, statInfo } from "../runtime/files.ts";
+import { relative } from "../runtime/path.ts";
 import { getRfcDir, listRfcsFromState } from "../rfc/state.ts";
 import { resolveDnConfig } from "./resolve.ts";
 import type { DnStrictConfig } from "./types.ts";
@@ -20,10 +21,10 @@ export interface StrictRfcCheckResult {
 
 async function pathExists(path: string): Promise<boolean> {
   try {
-    await Deno.stat(path);
+    await statInfo(path);
     return true;
   } catch (error) {
-    if (error instanceof Deno.errors.NotFound) return false;
+    if (isNotFoundError(error)) return false;
     throw error;
   }
 }

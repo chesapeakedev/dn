@@ -1,7 +1,18 @@
 // Copyright 2026 Chesapeake Computing
 // SPDX-License-Identifier: Apache-2.0
 
-import { dirname, join, resolve } from "@std/path";
+import {
+  changeMode,
+  isNotFoundError,
+  makeDirectory,
+  readTextFile,
+  removePath,
+  statInfo,
+  writeTextFile,
+} from "../runtime/files.ts";
+import { getEnvironmentVariable } from "../runtime/environment.ts";
+import { getHostPlatform } from "../runtime/platform.ts";
+import { dirname, join, resolve } from "../runtime/path.ts";
 import { parseRepositorySlug } from "./types.ts";
 
 /** Schema version used by local device-runner configuration files. */
@@ -63,9 +74,9 @@ export interface RunnerConfigPaths {
 }
 
 function defaultRunnerHome(): string {
-  const override = Deno.env.get("DN_RUNNER_HOME")?.trim();
+  const override = getEnvironmentVariable("DN_RUNNER_HOME")?.trim();
   if (override) return resolve(override);
-  const homeDirectory = Deno.env.get("HOME")?.trim();
+  const homeDirectory = getEnvironmentVariable("HOME")?.trim();
   if (!homeDirectory) {
     throw new Error("HOME is not set; set DN_RUNNER_HOME for runner storage.");
   }
@@ -110,9 +121,9 @@ export async function recordRunnerLoopAlive(
 }
 
 async function ensurePrivateDirectory(directory: string): Promise<void> {
-  await Deno.mkdir(directory, { recursive: true, mode: 0o700 });
-  if (Deno.build.os !== "windows") {
-    await Deno.chmod(directory, 0o700);
+  await makeDirectory(directory, { recursive: true, mode: 0o700 });
+  if (getHostPlatform() !== "windows") {
+    await changeMode(directory, 0o700);
   }
 }
 
@@ -121,11 +132,11 @@ async function writePrivateJson(
   value: unknown,
 ): Promise<void> {
   await ensurePrivateDirectory(dirname(path));
-  await Deno.writeTextFile(path, `${JSON.stringify(value, null, 2)}\n`, {
+  await writeTextFile(path, `${JSON.stringify(value, null, 2)}\n`, {
     mode: 0o600,
   });
-  if (Deno.build.os !== "windows") {
-    await Deno.chmod(path, 0o600);
+  if (getHostPlatform() !== "windows") {
+    await changeMode(path, 0o600);
   }
 }
 
@@ -150,7 +161,7 @@ export async function loadRunnerCredential(
 ): Promise<StoredRunnerCredential | null> {
   try {
     const parsed = JSON.parse(
-      await Deno.readTextFile(paths.credential),
+      await readTextFile(paths.credential),
     ) as Partial<StoredRunnerCredential>;
     if (
       parsed.schema_version !== RUNNER_CONFIG_SCHEMA_VERSION ||
@@ -166,7 +177,7 @@ export async function loadRunnerCredential(
     }
     return parsed as StoredRunnerCredential;
   } catch (error) {
-    if (error instanceof Deno.errors.NotFound) return null;
+    if (isNotFoundError(error)) return null;
     throw error;
   }
 }
@@ -176,9 +187,9 @@ export async function deleteRunnerCredential(
   paths: RunnerConfigPaths = getRunnerConfigPaths(),
 ): Promise<void> {
   try {
-    await Deno.remove(paths.credential);
+    await removePath(paths.credential);
   } catch (error) {
-    if (!(error instanceof Deno.errors.NotFound)) throw error;
+    if (!(isNotFoundError(error))) throw error;
   }
 }
 
@@ -188,7 +199,7 @@ export async function loadRunnerConfig(
 ): Promise<LocalRunnerConfig> {
   try {
     const parsed = JSON.parse(
-      await Deno.readTextFile(paths.config),
+      await readTextFile(paths.config),
     ) as Partial<LocalRunnerConfig>;
     if (
       parsed.schema_version !== RUNNER_CONFIG_SCHEMA_VERSION ||
@@ -200,7 +211,7 @@ export async function loadRunnerConfig(
     }
     return parsed as LocalRunnerConfig;
   } catch (error) {
-    if (error instanceof Deno.errors.NotFound) {
+    if (isNotFoundError(error)) {
       return {
         schema_version: RUNNER_CONFIG_SCHEMA_VERSION,
         paused: false,
@@ -228,7 +239,7 @@ export async function registerRunnerRepository(
 ): Promise<LocalRunnerConfig> {
   const slug = parseRepositorySlug(repository);
   const absolutePath = resolve(path);
-  const stat = await Deno.stat(absolutePath);
+  const stat = await statInfo(absolutePath);
   if (!stat.isDirectory) {
     throw new Error(`Repository path is not a directory: ${absolutePath}`);
   }

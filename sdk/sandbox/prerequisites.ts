@@ -1,14 +1,16 @@
 // Copyright 2026 Chesapeake Computing
 // SPDX-License-Identifier: Apache-2.0
 
+import { getEnvironmentVariable } from "../runtime/environment.ts";
+import { RuntimeCommand } from "../runtime/command.ts";
 import type { CommandRunner, ExecResult } from "./types.ts";
 
-/** Default command runner using Deno.Command. */
+/** Default command runner using the host runtime's subprocess API. */
 export function createDefaultCommandRunner(): CommandRunner {
   return {
     async run(argv, options = {}): Promise<ExecResult> {
       const [cmd, ...args] = argv;
-      const command = new Deno.Command(cmd, {
+      const command = new RuntimeCommand(cmd, {
         args,
         cwd: options.cwd,
         env: options.env,
@@ -41,5 +43,5 @@ export async function isDockerDaemonAvailable(
 
 /** Returns whether `EXE_TOKEN` is set for exe.dev API calls. */
 export function isExeTokenAvailable(): boolean {
-  return Boolean(Deno.env.get("EXE_TOKEN")?.trim());
+  return Boolean(getEnvironmentVariable("EXE_TOKEN")?.trim());
 }

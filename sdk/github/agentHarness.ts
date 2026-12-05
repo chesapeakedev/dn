@@ -1,6 +1,7 @@
 // Copyright 2026 Chesapeake Computing
 // SPDX-License-Identifier: Apache-2.0
 
+import { getEnvironmentVariable } from "../runtime/environment.ts";
 import { logAgentPhaseIntent } from "./agentModel.ts";
 import { runClaudeAgent } from "./claudeAgent.ts";
 import { runCodexAgent } from "./codexAgent.ts";
@@ -345,25 +346,25 @@ export function mergeAgentSelections(
  * @throws Error if conflicting env vars are set
  */
 export function resolveAgentHarnessFromEnvOnly(): AgentSelection | null {
-  const dnAgent = Deno.env.get("DN_AGENT");
+  const dnAgent = getEnvironmentVariable("DN_AGENT");
   if (dnAgent) {
     return parseAgentSelection(dnAgent);
   }
 
   const envSelections: AgentHarness[] = [];
-  if (Deno.env.get("OPENCODE_ENABLED") === "1") {
+  if (getEnvironmentVariable("OPENCODE_ENABLED") === "1") {
     envSelections.push("opencode");
   }
-  if (Deno.env.get("CURSOR_ENABLED") === "1") {
+  if (getEnvironmentVariable("CURSOR_ENABLED") === "1") {
     envSelections.push("cursor");
   }
-  if (Deno.env.get("CLAUDE_ENABLED") === "1") {
+  if (getEnvironmentVariable("CLAUDE_ENABLED") === "1") {
     envSelections.push("claude");
   }
-  if (Deno.env.get("CODEX_ENABLED") === "1") {
+  if (getEnvironmentVariable("CODEX_ENABLED") === "1") {
     envSelections.push("codex");
   }
-  if (Deno.env.get("COPILOT_ENABLED") === "1") {
+  if (getEnvironmentVariable("COPILOT_ENABLED") === "1") {
     envSelections.push("copilot");
   }
 

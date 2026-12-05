@@ -6,7 +6,9 @@
  * the markdown file.
  */
 
-import { isAbsolute, join, relative } from "@std/path";
+import { readTextFile, writeTextFile } from "../runtime/files.ts";
+import { getWorkingDirectory } from "../runtime/environment.ts";
+import { isAbsolute, join, relative } from "../runtime/path.ts";
 import { readRfc, readRfcIfExists, updateRfcContent } from "./parser.ts";
 import {
   findRfc,
@@ -45,7 +47,7 @@ export async function resolveRfcRef(
   ref: string,
   options: RfcRepoOptions = {},
 ): Promise<Rfc | null> {
-  const repoRoot = options.repoRoot ?? Deno.cwd();
+  const repoRoot = options.repoRoot ?? getWorkingDirectory();
   const fromState = await findRfc(ref, { repoRoot });
   if (fromState) {
     return fromState;
@@ -75,7 +77,7 @@ export async function completeRfc(
   ref: string,
   options: RfcRepoOptions & { dryRun?: boolean } = {},
 ): Promise<CompleteRfcResult> {
-  const repoRoot = options.repoRoot ?? Deno.cwd();
+  const repoRoot = options.repoRoot ?? getWorkingDirectory();
   const rfc = await resolveRfcRef(ref, { repoRoot });
   if (!rfc) {
     throw new Error(`RFC not found: ${ref}`);
@@ -104,9 +106,9 @@ export async function completeRfc(
   }
 
   const absolutePath = resolveStoredPath(rfc.path, repoRoot);
-  const content = await Deno.readTextFile(absolutePath);
+  const content = await readTextFile(absolutePath);
   const newMetadata: RfcMetadata = { ...rfc.metadata, status: nextStatus };
-  await Deno.writeTextFile(
+  await writeTextFile(
     absolutePath,
     updateRfcContent(content, newMetadata),
   );

@@ -1,14 +1,17 @@
 // Copyright 2026 Chesapeake Computing
 // SPDX-License-Identifier: Apache-2.0
 
+import { makeDirectory } from "../runtime/files.ts";
+import { getEnvironmentVariable } from "../runtime/environment.ts";
+
 /**
  * Paths for the unified user task list at ~/.dn/todo.md.
  */
 
 /** Returns the dn home directory (~/.dn on Unix). */
 export function getDnHomeDir(): string {
-  const home = Deno.env.get("HOME");
-  const appData = Deno.env.get("APPDATA");
+  const home = getEnvironmentVariable("HOME");
+  const appData = getEnvironmentVariable("APPDATA");
   if (appData) {
     return `${appData.replace(/\//g, "\\")}\\dn`;
   }
@@ -44,5 +47,5 @@ export function getLegacyTasksMigratedDir(): string {
 
 /** Ensures ~/.dn exists. */
 export async function ensureDnHome(): Promise<void> {
-  await Deno.mkdir(getDnHomeDir(), { recursive: true });
+  await makeDirectory(getDnHomeDir(), { recursive: true });
 }

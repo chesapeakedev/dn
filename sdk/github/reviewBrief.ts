@@ -1,6 +1,7 @@
 // Copyright 2026 Chesapeake Computing
 // SPDX-License-Identifier: Apache-2.0
 
+import { getWorkingDirectory } from "../runtime/environment.ts";
 import type { AgentSelection } from "./agentHarness.ts";
 import {
   fetchPullRequestReviewData,
@@ -228,7 +229,7 @@ export async function createReviewBrief(
     });
   }
 
-  const workspaceRoot = options.workspaceRoot ?? Deno.cwd();
+  const workspaceRoot = options.workspaceRoot ?? getWorkingDirectory();
   let conclusions: ReviewConclusions;
   let conclusionsSource: ReviewConclusionsSource = {
     change: "heuristic",

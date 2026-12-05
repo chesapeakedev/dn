@@ -8,6 +8,11 @@
 
 import { formatDetail, formatInfo, formatWarning } from "./output.ts";
 import { ensureWorkspaceStateDir } from "../sdk/workspaceState.ts";
+import {
+  isNotFoundError,
+  readTextFile,
+  removePath,
+} from "../sdk/runtime/files.ts";
 
 /** Relative path (from the workspace root) for the implement result file. */
 export const IMPLEMENT_RESULT_RELATIVE_PATH = ".dn/implement-result.json";
@@ -316,9 +321,9 @@ export async function clearImplementResult(
 ): Promise<void> {
   await ensureWorkspaceStateDir(workspaceRoot);
   try {
-    await Deno.remove(implementResultPath(workspaceRoot));
+    await removePath(implementResultPath(workspaceRoot));
   } catch (error) {
-    if (!(error instanceof Deno.errors.NotFound)) throw error;
+    if (!isNotFoundError(error)) throw error;
   }
 }
 
@@ -332,10 +337,10 @@ export async function loadImplementResult(
 ): Promise<ImplementPhaseResult | null> {
   const path = implementResultPath(workspaceRoot);
   try {
-    const text = await Deno.readTextFile(path);
+    const text = await readTextFile(path);
     return parseImplementPhaseResult(JSON.parse(text));
   } catch (error) {
-    if (!(error instanceof Deno.errors.NotFound)) {
+    if (!isNotFoundError(error)) {
       console.warn(
         formatWarning(
           `Could not parse ${IMPLEMENT_RESULT_RELATIVE_PATH}: ${

@@ -1,88 +1,68 @@
 {
   "version": "5",
   "specifiers": {
-    "jsr:@akin01/deno-redis@0.1.1": "0.1.1",
-    "jsr:@chesapeake/obsidian-gql@~0.2.3": "0.2.3",
-    "jsr:@david/console-static-text@0.3": "0.3.4",
-    "jsr:@david/dax@0.45": "0.45.0",
-    "jsr:@david/path@0.2": "0.2.0",
-    "jsr:@david/which@~0.4.1": "0.4.2",
-    "jsr:@std/assert@^1.0.16": "1.0.18",
-    "jsr:@std/async@^1.0.13": "1.4.0",
+    "jsr:@david/console-static-text@~0.3.5": "0.3.5",
+    "jsr:@david/dax@0.50.1": "0.50.1",
+    "jsr:@david/dax@~0.50.1": "0.50.1",
+    "jsr:@david/path@~0.3.4": "0.3.4",
+    "jsr:@david/shell@~0.7.2": "0.7.3",
+    "jsr:@david/which@0.8": "0.8.0",
+    "jsr:@std/assert@^1.0.16": "1.0.19",
     "jsr:@std/bytes@^1.0.6": "1.0.6",
     "jsr:@std/collections@^1.1.3": "1.3.0",
-    "jsr:@std/dotenv@0.225.6": "0.225.6",
     "jsr:@std/fmt@1": "1.0.10",
-    "jsr:@std/fs@1": "1.0.24",
     "jsr:@std/internal@^1.0.12": "1.0.14",
     "jsr:@std/internal@^1.0.14": "1.0.14",
     "jsr:@std/io@0.225": "0.225.3",
-    "jsr:@std/path@1": "1.1.5",
-    "jsr:@std/path@^1.1.2": "1.1.5",
-    "jsr:@std/path@^1.1.5": "1.1.5",
-    "jsr:@std/streams@^1.0.10": "1.1.1",
+    "jsr:@std/path@1": "1.1.6",
+    "jsr:@std/path@1.1.2": "1.1.2",
+    "jsr:@std/path@^1.1.2": "1.1.6",
+    "jsr:@std/path@^1.1.6": "1.1.6",
     "jsr:@std/toml@^1.0.2": "1.0.11",
-    "jsr:@wei/pluralize@8.0.2": "8.0.2",
     "npm:@cursor/sdk@*": "1.0.23_@bufbuild+protobuf@1.10.0_@connectrpc+connect@1.7.0__@bufbuild+protobuf@1.10.0",
     "npm:@cursor/sdk@1.0.23": "1.0.23_@bufbuild+protobuf@1.10.0_@connectrpc+connect@1.7.0__@bufbuild+protobuf@1.10.0",
     "npm:@cursor/sdk@^1.0.23": "1.0.23_@bufbuild+protobuf@1.10.0_@connectrpc+connect@1.7.0__@bufbuild+protobuf@1.10.0",
-    "npm:@graphql-tools/schema@^10.0.31": "10.0.31_graphql@15.10.1",
     "npm:@libsql/client@0.7.0": "0.7.0",
-    "npm:graphql-tag@^2.12.6": "2.12.6_graphql@15.10.1",
-    "npm:graphql@^15.10.1": "15.10.1"
+    "npm:@playwright/test@1.65.2": "1.65.2",
+    "npm:dax@0.50.1": "0.50.1"
   },
   "jsr": {
-    "@akin01/deno-redis@0.1.1": {
-      "integrity": "676c619584b5fabf885482e035889ac5c8b9f2c1c9f2fced59dca4bc55f316dc",
+    "@david/console-static-text@0.3.5": {
+      "integrity": "7a6ab3610e6f0fa5743d56f7a05347a96afa9fae19de2d84ff964f09de441101"
+    },
+    "@david/dax@0.50.1": {
+      "integrity": "baa67d0dda45447ff846bfa1ee25d070770ff1d6f92cf1edd512cf75a5e8e6d5",
       "dependencies": [
-        "jsr:@std/async",
-        "jsr:@std/streams"
+        "jsr:@david/console-static-text",
+        "jsr:@david/path",
+        "jsr:@david/shell"
       ]
     },
-    "@chesapeake/obsidian-gql@0.2.3": {
-      "integrity": "69750be29f69d782d1d2d3a210cbb73fbfd30d96d8e3f94f001bca56a3107c3a",
+    "@david/path@0.3.4": {
+      "integrity": "6e9c8e8914401fa7489c50cc9214d5593229bdeb96b23c494f43ed2a518cbf67",
       "dependencies": [
-        "jsr:@akin01/deno-redis",
-        "jsr:@std/dotenv",
-        "jsr:@wei/pluralize",
-        "npm:@graphql-tools/schema",
-        "npm:graphql",
-        "npm:graphql-tag"
+        "jsr:@std/path@^1.1.6"
       ]
     },
-    "@david/console-static-text@0.3.4": {
-      "integrity": "1c596f500b075ff3c8bab1d328ca7148a88067fd9a506b16a73eeaf230c229fd"
-    },
-    "@david/dax@0.45.0": {
-      "integrity": "ac7565dc5c3e5be953a18b505e5dd0d8a30ed53656b65fd34a53bd8d2d5d6b1e",
+    "@david/shell@0.7.3": {
+      "integrity": "8e97cfb695618038dc94505d2cf36dcadb6e76a1b8c28ed28680163f9fb5730e",
       "dependencies": [
         "jsr:@david/console-static-text",
         "jsr:@david/path",
         "jsr:@david/which",
         "jsr:@std/fmt",
-        "jsr:@std/fs",
         "jsr:@std/io",
         "jsr:@std/path@1"
       ]
     },
-    "@david/path@0.2.0": {
-      "integrity": "f2d7aa7f02ce5a55e27c09f9f1381794acb09d328f8d3c8a2e3ab3ffc294dccd",
-      "dependencies": [
-        "jsr:@std/fs",
-        "jsr:@std/path@1"
-      ]
+    "@david/which@0.8.0": {
+      "integrity": "7095cce2671bcd0fb6c87a15e0b651f44d3fa876cf376bb45cf9322eaee7f3b2"
     },
-    "@david/which@0.4.2": {
-      "integrity": "440ee262bc0673b57a39ad4d0dc5673e515ddd41c049a55b2588a0881e5d4a8c"
-    },
-    "@std/assert@1.0.18": {
-      "integrity": "270245e9c2c13b446286de475131dc688ca9abcd94fc5db41d43a219b34d1c78",
+    "@std/assert@1.0.19": {
+      "integrity": "eaada96ee120cb980bc47e040f82814d786fe8162ecc53c91d8df60b8755991e",
       "dependencies": [
         "jsr:@std/internal@^1.0.12"
       ]
-    },
-    "@std/async@1.4.0": {
-      "integrity": "4d70b008634f571cff9b554090d628c76141c32613aae0ff283fd5fa23d0c379"
     },
     "@std/bytes@1.0.6": {
       "integrity": "f6ac6adbd8ccd99314045f5703e23af0a68d7f7e58364b47d2c7f408aeb5820a"
@@ -90,18 +70,8 @@
     "@std/collections@1.3.0": {
       "integrity": "eb36b43d784477ea0b476483ac034a14bdd182aff921c812ecf662a1fcef9498"
     },
-    "@std/dotenv@0.225.6": {
-      "integrity": "1d6f9db72f565bd26790fa034c26e45ecb260b5245417be76c2279e5734c421b"
-    },
     "@std/fmt@1.0.10": {
       "integrity": "90dfba288802ac6de82fb31d0917eb9e4450b9925b954d5e51fc29ac07419db5"
-    },
-    "@std/fs@1.0.24": {
-      "integrity": "f3061b45b81673a2bece689da041df32d174be064c89eb6397fb5718d3fb7877",
-      "dependencies": [
-        "jsr:@std/internal@^1.0.14",
-        "jsr:@std/path@^1.1.5"
-      ]
     },
     "@std/internal@1.0.14": {
       "integrity": "291516b3d4c35024d6ffbc0a9df5bf4c64116e05b50012cf846710152d2ffdf7"
@@ -112,16 +82,10 @@
         "jsr:@std/bytes"
       ]
     },
-    "@std/path@1.1.5": {
-      "integrity": "ccea00982ea28c36becaf6e62f855406c76a8c32d462f66f415bbb7d83a271bc",
+    "@std/path@1.1.6": {
+      "integrity": "c68485c2a4dfbb5ae3cc74fae4e8c4e5d874cf8a8ed12927917235c758b46cbe",
       "dependencies": [
         "jsr:@std/internal@^1.0.14"
-      ]
-    },
-    "@std/streams@1.1.1": {
-      "integrity": "92556d350e537e9dce527a6d08f6f15be3ff65e656079dea69d15252187c7613",
-      "dependencies": [
-        "jsr:@std/bytes"
       ]
     },
     "@std/toml@1.0.11": {
@@ -129,9 +93,6 @@
       "dependencies": [
         "jsr:@std/collections"
       ]
-    },
-    "@wei/pluralize@8.0.2": {
-      "integrity": "098d520ff80f35013aeb1f71964856c5d60eb9cacab1add21a981c32ace72bae"
     }
   },
   "npm": {
@@ -207,41 +168,22 @@
         "@cursor/sdk-win32-x64"
       ]
     },
+    "@dsherret/path@0.3.4": {
+      "integrity": "sha512-eQ4QXKedvwYFUeLhGSjDzJVuwaTlGNQzZ5S0n9YdRRc9TSRbx5BSNNPzVz+sJUKlm/69zpg7XfckukJz4JiKEQ=="
+    },
+    "@dsherret/shell@0.7.3": {
+      "integrity": "sha512-hcNlFuxR6hmKbS3fH3Wjgqtcynrt2wz04Di4QcVVkfegEnx3I+yzMQDXjwP08isowTq+3EWjWK/YBhbkX/1HFw==",
+      "dependencies": [
+        "@dsherret/path",
+        "@dsherret/which",
+        "console-static-text"
+      ]
+    },
+    "@dsherret/which@0.8.0": {
+      "integrity": "sha512-Fsb8WeKBVvgMcMb2AlDe8EUpCwtB9eXySFHFteo4nvusV23NHpuwtbYDFx/xoJBxSqkoHq8Wn3C1DX2vJR7hRQ=="
+    },
     "@fastify/busboy@2.1.1": {
       "integrity": "sha512-vBZP4NlzfOlerQTnba4aqZoMhE/a9HY7HRqoOPaETQcSQuWEIyZMHGfVu6w9wGtGK5fED5qRs2DteVCjOH60sA=="
-    },
-    "@graphql-tools/merge@9.1.7_graphql@15.10.1": {
-      "integrity": "sha512-Y5E1vTbTabvcXbkakdFUt4zUIzB1fyaEnVmIWN0l0GMed2gdD01TpZWLUm4RNAxpturvolrb24oGLQrBbPLSoQ==",
-      "dependencies": [
-        "@graphql-tools/utils",
-        "graphql",
-        "tslib"
-      ]
-    },
-    "@graphql-tools/schema@10.0.31_graphql@15.10.1": {
-      "integrity": "sha512-ZewRgWhXef6weZ0WiP7/MV47HXiuFbFpiDUVLQl6mgXsWSsGELKFxQsyUCBos60Qqy1JEFAIu3Ns6GGYjGkqkQ==",
-      "dependencies": [
-        "@graphql-tools/merge",
-        "@graphql-tools/utils",
-        "graphql",
-        "tslib"
-      ]
-    },
-    "@graphql-tools/utils@11.0.0_graphql@15.10.1": {
-      "integrity": "sha512-bM1HeZdXA2C3LSIeLOnH/bcqSgbQgKEDrjxODjqi3y58xai2TkNrtYcQSoWzGbt9VMN1dORGjR7Vem8SPnUFQA==",
-      "dependencies": [
-        "@graphql-typed-document-node/core",
-        "@whatwg-node/promise-helpers",
-        "cross-inspect",
-        "graphql",
-        "tslib"
-      ]
-    },
-    "@graphql-typed-document-node/core@3.2.0_graphql@15.10.1": {
-      "integrity": "sha512-mB9oAsNCm9aM3/SOv4YtBMqZbYj10R7dkq8byBqxGY/ncFwhf2oQzMV+LCRlWoDSEBJ3COiR1yeDvMtsoOsuFQ==",
-      "dependencies": [
-        "graphql"
-      ]
     },
     "@libsql/client@0.7.0": {
       "integrity": "sha512-1aLDtWzsErr68GZ640TVyOLkL/+lB2YK8cYvJIfiI7Mt+DEPB22Jkoz2QfBDg5PVGX/efeRHog2j/oVbUhxO8Q==",
@@ -316,6 +258,13 @@
     "@neon-rs/load@0.0.4": {
       "integrity": "sha512-kTPhdZyTQxB+2wpiRcFWrDcejc4JI6tkPuS7UZCG4l6Zvc5kU/gGQ/ozvHTh1XR5tS+UlfAfGuPajjzQjCiHCw=="
     },
+    "@playwright/test@1.65.2": {
+      "integrity": "sha512-YCNiTHPXCL7V3SOXfjAW27WcmwhqtInvsSbz8by1nRKZ7n6/GGgZfXtEx2ALLs+yUpiMptPFCT9V4HskTVw8Tg==",
+      "dependencies": [
+        "playwright"
+      ],
+      "bin": true
+    },
     "@statsig/client-core@3.31.0": {
       "integrity": "sha512-SuxQD6TmVszPG7FoMKwTk/uyBuVFk7XnxI3T/E0uyb7PL7GNjONtfsoh+NqBBVUJVse0CUeSFfgJPoZy1ZOslQ=="
     },
@@ -328,7 +277,7 @@
     "@types/node@24.2.0": {
       "integrity": "sha512-3xyG3pMCq3oYCNg7/ZP+E1ooTaGB4cG8JWRsqqOYQdbWNY4zbaV0Ennrd7stjiJEFZCaybcIgpTjJWHRfBSIDw==",
       "dependencies": [
-        "undici-types"
+        "undici-types@7.10.0"
       ]
     },
     "@types/ws@8.18.1": {
@@ -337,20 +286,18 @@
         "@types/node"
       ]
     },
-    "@whatwg-node/promise-helpers@1.3.2": {
-      "integrity": "sha512-Nst5JdK47VIl9UcGwtv2Rcgyn5lWtZ0/mhRQ4G8NN2isxpq2TO30iqHzmwoJycjWuyUfg3GFXqP/gFHXeV57IA==",
-      "dependencies": [
-        "tslib"
-      ]
-    },
-    "cross-inspect@1.0.1": {
-      "integrity": "sha512-Pcw1JTvZLSJH83iiGWt6fRcT+BjZlCDRVwYLbUcHzv/CRpB7r0MlSrGbIyQvVSNyGnbt7G4AXuyCiDR3POvZ1A==",
-      "dependencies": [
-        "tslib"
-      ]
+    "console-static-text@0.3.5": {
+      "integrity": "sha512-/iyYUmmAGDUQXbDA3drgIUmOEi0FB2TxfmcFt24YhWQaEsaWh3Cf+30vdS4lhQTX2713EdxQljRqoETLkzPk3w=="
     },
     "data-uri-to-buffer@4.0.1": {
       "integrity": "sha512-0R9ikRb668HB7QDxT1vkpuUBtqc53YyAwMwGeUFKRojY/NWKvdZ+9UYtRfGmhqNbRkTSVpMbmyhXipFFv2cb/A=="
+    },
+    "dax@0.50.1": {
+      "integrity": "sha512-UiW+746eOlqlgxYEHG20jV41Mm8gu366UXdGvPlXmjrdG9xJrlm6RZLvOhfOlEnSX/1p8XyK6cj1IC68hdCLiA==",
+      "dependencies": [
+        "@dsherret/shell",
+        "undici-types@5.28.4"
+      ]
     },
     "detect-libc@2.0.2": {
       "integrity": "sha512-UX6sGumvvqSaXgdKGUsgZWqcUyIXZ/vZTrlRT/iobiKhGL0zL4d3osHj3uqllWJK+i+sixDS/3COVEOFbupFyw=="
@@ -367,16 +314,6 @@
       "dependencies": [
         "fetch-blob"
       ]
-    },
-    "graphql-tag@2.12.6_graphql@15.10.1": {
-      "integrity": "sha512-FdSNcu2QQcWnM2VNvSCCDCVS5PpPqpzgFT8+GXzqJuoDd0CBncxCY278u4mhRO7tMgo2JjgJA5aZ+nWSQ/Z+xg==",
-      "dependencies": [
-        "graphql",
-        "tslib"
-      ]
-    },
-    "graphql@15.10.1": {
-      "integrity": "sha512-BL/Xd/T9baO6NFzoMpiMD7YUZ62R6viR5tp/MULVEnbYJXZA//kRNW7J0j1w/wXArgL0sCxhDfK5dczSKn3+cg=="
     },
     "js-base64@3.7.8": {
       "integrity": "sha512-hNngCeKxIUQiEUN3GPJOkz4wF/YvdUdbNL9hsBcMQTkKzboD7T/q3OYOuuPZLUE6dBxSGpwhk5mwuDud7JVAow=="
@@ -411,11 +348,22 @@
         "formdata-polyfill"
       ]
     },
+    "playwright-core@1.65.2": {
+      "integrity": "sha512-aHu9F46Mx5ha9iiB+VLZMUUtex3PBw4am9MHptc0IXaJhz++6YXsH96eEyThwCwMkIUiB8TdZcwXqnb3xKDzmA==",
+      "bin": true
+    },
+    "playwright@1.65.2": {
+      "integrity": "sha512-Bfg9lfUnqknFzjWrvz2GMckl656TWYwDHiR+T8MQK1V+Sp1D+ODuxpcsnMQ31BYH+LBiKs6kXRMInesqO8F41w==",
+      "dependencies": [
+        "playwright-core"
+      ],
+      "bin": true
+    },
     "promise-limit@2.7.0": {
       "integrity": "sha512-7nJ6v5lnJsXwGprnGXga4wx6d1POjvi5Qmf1ivTRxTjH4Z/9Czja/UCMLVmB9N93GeWOU93XaFaEt6jbuoagNw=="
     },
-    "tslib@2.8.1": {
-      "integrity": "sha512-oJFu94HQb+KVduSUQL7wnpmqnfmLsOA/nAh6b6EH0wCEoK0/mPeXU6c3wKDV83MkOuHPRHtSXKKU99IBazS/2w=="
+    "undici-types@5.28.4": {
+      "integrity": "sha512-3OeMF5Lyowe8VW0skf5qaIE7Or3yS9LS7fvMUI0gg4YxpIBVg0L8BxCmROw2CcYhSkpR68Epz7CGc8MPj94Uww=="
     },
     "undici-types@7.10.0": {
       "integrity": "sha512-t5Fy/nfn+14LuOc2KNYg75vZqClpAiqscVvMygNnlsHBFpSXdJaYtXMcdNLpl/Qvc3P2cB3s6lOV51nqsFq4ag=="
@@ -438,14 +386,39 @@
   },
   "workspace": {
     "dependencies": [
-      "jsr:@chesapeake/obsidian-gql@~0.2.3",
-      "jsr:@david/dax@0.45",
+      "jsr:@david/dax@~0.50.1",
       "jsr:@std/assert@^1.0.16",
       "jsr:@std/path@^1.1.2",
       "jsr:@std/toml@^1.0.2",
       "jsr:@zaubrik/djwt@^3.0.2",
       "npm:@cursor/sdk@^1.0.23",
       "npm:@libsql/client@0.7.0"
-    ]
+    ],
+    "packageJson": {
+      "dependencies": [
+        "npm:@cursor/sdk@^1.0.23",
+        "npm:dax@0.50.1"
+      ]
+    },
+    "members": {
+      "examples/mailroom": {
+        "dependencies": [
+          "jsr:@david/dax@~0.50.1",
+          "jsr:@std/assert@^1.0.16",
+          "jsr:@std/path@^1.1.2",
+          "jsr:@std/toml@^1.0.2",
+          "jsr:@zaubrik/djwt@^3.0.2",
+          "npm:@cursor/sdk@^1.0.23",
+          "npm:@libsql/client@0.7.0"
+        ],
+        "packageJson": {
+          "dependencies": [
+            "npm:@chesapeake/dn@0.0.57",
+            "npm:@playwright/test@1.65.2",
+            "npm:dax@0.50.1"
+          ]
+        }
+      }
+    }
   }
 }

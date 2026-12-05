@@ -1,7 +1,9 @@
 // Copyright 2026 Chesapeake Computing
 // SPDX-License-Identifier: Apache-2.0
 
-import { dirname } from "@std/path";
+import { readFileBytes } from "../runtime/files.ts";
+import { getEnvironmentVariable } from "../runtime/environment.ts";
+import { dirname } from "../runtime/path.ts";
 import type { AgentHarness, AgentRunOptions } from "../github/agentHarness.ts";
 import { getRunAgent } from "../github/agentHarness.ts";
 import { buildClaudeExecArgs } from "../github/claudeAgent.ts";
@@ -61,8 +63,9 @@ function buildSandboxAgentCommand(
       return [
         "copilot",
         ...buildCopilotExecArgs(promptInstruction, {
-          allowedTools: Deno.env.get("COPILOT_ALLOWED_TOOLS"),
-          model: options?.model?.trim() || Deno.env.get("COPILOT_MODEL"),
+          allowedTools: getEnvironmentVariable("COPILOT_ALLOWED_TOOLS"),
+          model: options?.model?.trim() ||
+            getEnvironmentVariable("COPILOT_MODEL"),
         }),
       ];
   }
@@ -124,7 +127,7 @@ export async function runAgentPhaseInSandbox(
       "COPILOT_TIMEOUT_MS",
     ]
   ) {
-    const value = Deno.env.get(key)?.trim();
+    const value = getEnvironmentVariable(key)?.trim();
     if (value) execEnv[key] = value;
   }
 
@@ -138,7 +141,7 @@ export async function runAgentPhaseInSandbox(
 
   if (ctx.provider === "exe.dev") {
     await ctx.runner.syncIn(ctx.handle);
-    const prompt = await Deno.readFile(combinedPromptPath);
+    const prompt = await readFileBytes(combinedPromptPath);
     const encodedPrompt = prompt.toBase64();
     const uploadResult = await ctx.runner.exec(
       ctx.handle,

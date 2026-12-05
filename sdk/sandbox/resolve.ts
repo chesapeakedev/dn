@@ -1,7 +1,8 @@
 // Copyright 2026 Chesapeake Computing
 // SPDX-License-Identifier: Apache-2.0
 
-import { join } from "@std/path";
+import { getEnvironmentVariable } from "../runtime/environment.ts";
+import { join } from "../runtime/path.ts";
 import { DN_CONFIG_REL_PATH } from "../workflows/agentConfig.ts";
 import { resolveDnConfig } from "../config/resolve.ts";
 import {
@@ -56,7 +57,7 @@ export async function resolveSandboxConfig(
   const repoConfig = await resolveDnConfig({ repoRoot });
   const baseSandbox = repoConfig.sandbox ??
     parseDnSandboxConfig(undefined);
-  const envProvider = Deno.env.get("DN_SANDBOX_PROVIDER") ?? null;
+  const envProvider = getEnvironmentVariable("DN_SANDBOX_PROVIDER") ?? null;
   const provider = resolveSandboxProvider({
     cliFlag: providerOverride ?? null,
     envProvider,
@@ -70,7 +71,7 @@ export async function resolveSandboxConfig(
 
 /** Whether sandbox dry-run mode is enabled via env. */
 export function isSandboxDryRun(): boolean {
-  return Deno.env.get("DN_SANDBOX_DRY_RUN") === "1";
+  return getEnvironmentVariable("DN_SANDBOX_DRY_RUN") === "1";
 }
 
 /**

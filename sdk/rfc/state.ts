@@ -5,7 +5,15 @@
  * RFC corpus state (`.state.json`) and directory resolution.
  */
 
-import { basename, join } from "@std/path";
+import {
+  isNotFoundError,
+  makeDirectory,
+  readTextFile,
+  statInfo,
+  writeTextFile,
+} from "../runtime/files.ts";
+import { getWorkingDirectory } from "../runtime/environment.ts";
+import { basename, join } from "../runtime/path.ts";
 import { resolveDnConfig } from "../config/resolve.ts";
 import {
   parseRfcIdFromFilename,
@@ -31,10 +39,10 @@ const STATE_FILENAME = ".state.json";
 
 async function pathExists(path: string): Promise<boolean> {
   try {
-    await Deno.stat(path);
+    await statInfo(path);
     return true;
   } catch (error) {
-    if (error instanceof Deno.errors.NotFound) return false;
+    if (isNotFoundError(error)) return false;
     throw error;
   }
 }
@@ -47,7 +55,7 @@ async function pathExists(path: string): Promise<boolean> {
 export async function readConfig(
   options: RfcRepoOptions = {},
 ): Promise<RfcConfig> {
-  const repoRoot = options.repoRoot ?? Deno.cwd();
+  const repoRoot = options.repoRoot ?? getWorkingDirectory();
   const resolved = await resolveDnConfig({
     repoRoot,
     includeUser: false,
@@ -63,7 +71,7 @@ export async function readConfig(
 export async function getRfcDir(
   options: RfcRepoOptions = {},
 ): Promise<string> {
-  const repoRoot = options.repoRoot ?? Deno.cwd();
+  const repoRoot = options.repoRoot ?? getWorkingDirectory();
   const config = await readConfig(options);
   return join(repoRoot, config.dir);
 }
@@ -92,7 +100,7 @@ export async function loadState(
     return emptyState();
   }
   try {
-    const parsed = JSON.parse(await Deno.readTextFile(statePath)) as Partial<
+    const parsed = JSON.parse(await readTextFile(statePath)) as Partial<
       RfcState
     >;
     if (typeof parsed.nextId !== "number" || parsed.nextId < 1) {
@@ -120,8 +128,8 @@ export async function saveState(
 ): Promise<void> {
   const dir = await getRfcDir(options);
   const statePath = await getStatePath(options);
-  await Deno.mkdir(dir, { recursive: true });
-  await Deno.writeTextFile(statePath, `${JSON.stringify(state, null, 2)}\n`);
+  await makeDirectory(dir, { recursive: true });
+  await writeTextFile(statePath, `${JSON.stringify(state, null, 2)}\n`);
 }
 
 /**

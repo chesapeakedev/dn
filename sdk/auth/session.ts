@@ -1,7 +1,7 @@
 // Copyright 2026 Chesapeake Computing
 // SPDX-License-Identifier: Apache-2.0
 
-import type { AuthConfig, Session, User } from "./types.ts";
+import type { AuthConfig, KeyValueStore, Session, User } from "./types.ts";
 
 /**
  * Generate a secure random state parameter for OAuth
@@ -28,7 +28,7 @@ export function createSessionCookie(
  */
 export async function getSessionFromCookie(
   cookie: string | null,
-  kv: Deno.Kv,
+  kv: KeyValueStore,
 ): Promise<Session | null> {
   if (!cookie) return null;
 
@@ -63,7 +63,7 @@ export async function getSessionFromCookie(
 export async function storeSession(
   sessionId: string,
   user: User,
-  kv: Deno.Kv,
+  kv: KeyValueStore,
   config?: AuthConfig,
 ): Promise<void> {
   const expiresAt = config?.sessionMaxAge
@@ -86,7 +86,7 @@ export async function storeSession(
  */
 export async function deleteSession(
   sessionId: string,
-  kv: Deno.Kv,
+  kv: KeyValueStore,
 ): Promise<void> {
   await kv.delete(["session", sessionId]);
 }

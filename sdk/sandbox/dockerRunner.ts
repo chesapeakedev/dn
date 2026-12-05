@@ -1,6 +1,7 @@
 // Copyright 2026 Chesapeake Computing
 // SPDX-License-Identifier: Apache-2.0
 
+import { getEnvironmentVariable } from "../runtime/environment.ts";
 import { resolveMountSource } from "./resolve.ts";
 import { createDefaultCommandRunner } from "./prerequisites.ts";
 import { translateHostPathToSandbox } from "./paths.ts";
@@ -40,7 +41,7 @@ export function buildDockerRunArgs(
   }
 
   for (const envName of docker.env_pass_through) {
-    const value = Deno.env.get(envName);
+    const value = getEnvironmentVariable(envName);
     if (value !== undefined) {
       args.push("-e", `${envName}=${value}`);
     }

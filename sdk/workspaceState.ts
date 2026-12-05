@@ -1,6 +1,14 @@
 // Copyright 2026 Chesapeake Computing
 // SPDX-License-Identifier: Apache-2.0
 
+import {
+  fileInfo,
+  isNotFoundError,
+  makeDirectory,
+  removePath,
+  renamePath,
+} from "./runtime/files.ts";
+
 /**
  * Workspace-local dn state under `.dn/` (tmp prompts, implement-result,
  * until verdicts). Distinct from the user home `~/.dn/` config directory.
@@ -37,7 +45,7 @@ export async function ensureWorkspaceStateDir(
 ): Promise<string> {
   const dir = workspaceStateDir(workspaceRoot);
   try {
-    const st = await Deno.lstat(dir);
+    const st = await fileInfo(dir);
     if (st.isDirectory) {
       return dir;
     }
@@ -49,11 +57,11 @@ export async function ensureWorkspaceStateDir(
       );
     }
   } catch (error) {
-    if (!(error instanceof Deno.errors.NotFound)) {
+    if (!isNotFoundError(error)) {
       throw error;
     }
   }
-  await Deno.mkdir(dir, { recursive: true });
+  await makeDirectory(dir, { recursive: true });
   return dir;
 }
 
@@ -66,27 +74,27 @@ async function migrateLegacyCompileBinary(
   const dest = `${destDir}/${
     LOCAL_COMPILE_BINARY_RELATIVE_PATH.split("/").pop()
   }`;
-  await Deno.mkdir(destDir, { recursive: true });
+  await makeDirectory(destDir, { recursive: true });
 
   let destExists = false;
   try {
-    await Deno.lstat(dest);
+    await fileInfo(dest);
     destExists = true;
   } catch (error) {
-    if (!(error instanceof Deno.errors.NotFound)) {
+    if (!isNotFoundError(error)) {
       throw error;
     }
   }
 
   if (destExists) {
-    await Deno.remove(legacyPath);
+    await removePath(legacyPath);
     console.warn(
       `[dn] Removed legacy compile artifact at ${legacyPath} so .dn/ can hold workspace state (bin/dn already exists).`,
     );
     return;
   }
 
-  await Deno.rename(legacyPath, dest);
+  await renamePath(legacyPath, dest);
   console.warn(
     `[dn] Moved legacy compile artifact ${legacyPath} → ${dest} so .dn/ can hold workspace state.`,
   );

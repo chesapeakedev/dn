@@ -1,6 +1,14 @@
 // Copyright 2026 Chesapeake Computing
 // SPDX-License-Identifier: Apache-2.0
 
+import {
+  isNotFoundError,
+  makeTempDirectory,
+  readTextFile,
+  removePath,
+  writeTextFile,
+} from "../runtime/files.ts";
+import { getEnvironmentVariable } from "../runtime/environment.ts";
 import type { AgentHarness } from "../github/agentHarness.ts";
 import { getRunAgent, toAgentRunOptions } from "../github/agentHarness.ts";
 import { formatAgentFailureOutput } from "../github/progress.ts";
@@ -47,9 +55,9 @@ function excludePlanPaths(
 async function removePlanFiles(paths: string[]): Promise<void> {
   for (const path of paths) {
     try {
-      await Deno.remove(path);
+      await removePath(path);
     } catch (error) {
-      if (!(error instanceof Deno.errors.NotFound)) {
+      if (!(isNotFoundError(error))) {
         throw error;
       }
     }
@@ -61,7 +69,7 @@ async function restorePlanFiles(
 ): Promise<void> {
   for (const { path, content } of snapshots) {
     try {
-      await Deno.writeTextFile(path, content);
+      await writeTextFile(path, content);
     } catch (restoreError) {
       console.error(`Warning: Could not restore plan file: ${path}`);
       console.error(
@@ -114,9 +122,9 @@ export async function runLandPhase(
     );
   }
 
-  const planContent = await Deno.readTextFile(planFilePath);
+  const planContent = await readTextFile(planFilePath);
   const testPlanContent = testPlanPath
-    ? await Deno.readTextFile(testPlanPath)
+    ? await readTextFile(testPlanPath)
     : undefined;
 
   let { stat, diff } = await showChanges(ctx.vcs);
@@ -133,7 +141,7 @@ export async function runLandPhase(
   }
 
   if (!dryRun) {
-    const reviewTmpDir = await Deno.makeTempDir({ prefix: "dn-land-review-" });
+    const reviewTmpDir = await makeTempDirectory({ prefix: "dn-land-review-" });
     try {
       const reviewOutcome = await executeReviewPhaseIfNeeded({
         workspaceRoot,
@@ -151,7 +159,7 @@ export async function runLandPhase(
         logReviewSkipDecision(reviewOutcome.skipDecision, 1);
       }
     } finally {
-      await Deno.remove(reviewTmpDir, { recursive: true }).catch(() => {});
+      await removePath(reviewTmpDir, { recursive: true }).catch(() => {});
     }
 
     ({ stat, diff } = await showChanges(ctx.vcs));
@@ -165,7 +173,7 @@ export async function runLandPhase(
   }
 
   const messageSeed = deriveCommitMessage(planContent, planFilePath);
-  const fakeOutput = Deno.env.get("DN_LAND_FAKE_OUTPUT");
+  const fakeOutput = getEnvironmentVariable("DN_LAND_FAKE_OUTPUT");
   let plan: LandCommitPlan;
 
   if (fakeOutput !== undefined) {
@@ -206,9 +214,9 @@ export async function runLandPhase(
       messageSeed.body ?? "",
     );
 
-    const tmpDir = await Deno.makeTempDir({ prefix: "dn-land-" });
+    const tmpDir = await makeTempDirectory({ prefix: "dn-land-" });
     const promptPath = `${tmpDir}/land.prompt.md`;
-    await Deno.writeTextFile(promptPath, lines.join("\n"));
+    await writeTextFile(promptPath, lines.join("\n"));
 
     const run = getRunAgent(
       agentHarness,
@@ -221,7 +229,7 @@ export async function runLandPhase(
       true,
     );
 
-    await Deno.remove(tmpDir, { recursive: true }).catch(() => {});
+    await removePath(tmpDir, { recursive: true }).catch(() => {});
 
     if (result.code !== 0) {
       throw new Error(
@@ -244,7 +252,7 @@ export async function runLandPhase(
   const snapshots = await Promise.all(
     planPaths.map(async (path) => ({
       path,
-      content: await Deno.readTextFile(path),
+      content: await readTextFile(path),
     })),
   );
 

@@ -1,7 +1,15 @@
 // Copyright 2026 Chesapeake Computing
 // SPDX-License-Identifier: Apache-2.0
 
-import { join, resolve } from "@std/path";
+import {
+  isNotFoundError,
+  makeDirectory,
+  removePath,
+  statInfo,
+} from "../runtime/files.ts";
+import { getEnvironment } from "../runtime/environment.ts";
+import { RuntimeCommand } from "../runtime/command.ts";
+import { join, resolve } from "../runtime/path.ts";
 import { parseRepositorySlug } from "./types.ts";
 import { registerRunnerRepository } from "./config.ts";
 
@@ -29,7 +37,7 @@ async function defaultGitRunner(
   args: string[],
   cwd: string,
 ): Promise<GitCommandResult> {
-  const child = new Deno.Command("git", {
+  const child = new RuntimeCommand("git", {
     args,
     cwd,
     stdout: "piped",
@@ -58,10 +66,10 @@ function checkoutPath(root: string, repository: string): string {
 
 async function pathExists(path: string): Promise<boolean> {
   try {
-    await Deno.stat(path);
+    await statInfo(path);
     return true;
   } catch (error) {
-    if (error instanceof Deno.errors.NotFound) return false;
+    if (isNotFoundError(error)) return false;
     throw error;
   }
 }
@@ -82,11 +90,11 @@ export async function ensureCloudCheckout(input: {
   git?: CloudGitRunner;
 }): Promise<string> {
   const slug = parseRepositorySlug(input.repository);
-  const env = input.env ?? Deno.env.toObject();
+  const env = input.env ?? getEnvironment();
   const dest = checkoutPath(workspaceRoot(env), slug);
   const git = input.git ?? defaultGitRunner;
   const parent = dest.slice(0, dest.lastIndexOf("/"));
-  await Deno.mkdir(parent, { recursive: true });
+  await makeDirectory(parent, { recursive: true });
   const gitDir = join(dest, ".git");
   if (await pathExists(gitDir)) {
     const fetchResult = await git(
@@ -110,7 +118,7 @@ export async function ensureCloudCheckout(input: {
     }
   } else {
     if (await pathExists(dest)) {
-      await Deno.remove(dest, { recursive: true });
+      await removePath(dest, { recursive: true });
     }
     const cloneResult = await git(
       ["clone", "--depth", "1", cloneUrl(slug, input.token), dest],

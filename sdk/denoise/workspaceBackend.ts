@@ -1,6 +1,7 @@
 // Copyright 2026 Chesapeake Computing
 // SPDX-License-Identifier: Apache-2.0
 
+import { getEnvironmentVariable } from "../runtime/environment.ts";
 import type { DnConfigLayer } from "../config/types.ts";
 import { parseDenoiseTaskUrl } from "./taskUrl.ts";
 
@@ -41,8 +42,8 @@ export function resolveWorkspaceBackend(options: {
 }): WorkspaceBackend {
   if (options.explicit) return options.explicit;
 
-  const envRaw = Deno.env.get(BACKEND_ENV)?.trim() ||
-    Deno.env.get(LEGACY_ENV)?.trim();
+  const envRaw = getEnvironmentVariable(BACKEND_ENV)?.trim() ||
+    getEnvironmentVariable(LEGACY_ENV)?.trim();
   if (envRaw) {
     const parsed = parseWorkspaceBackendFlag(envRaw);
     if (parsed) return parsed;

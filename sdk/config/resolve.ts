@@ -1,7 +1,13 @@
 // Copyright 2026 Chesapeake Computing
 // SPDX-License-Identifier: Apache-2.0
 
-import { join } from "@std/path";
+import { isNotFoundError, readTextFile } from "../runtime/files.ts";
+import { RuntimeCommand } from "../runtime/command.ts";
+import {
+  getEnvironment,
+  getEnvironmentVariable,
+} from "../runtime/environment.ts";
+import { join } from "../runtime/path.ts";
 import { parseDnConfig } from "./parse.ts";
 import {
   parseDnSandboxConfig,
@@ -29,7 +35,8 @@ export const DN_LEGACY_CONFIG_PATH = ".github/dn/config.json";
 
 /** Default path to the user configuration file (`~/.dn/config.json`). */
 export function defaultUserConfigPath(): string {
-  const home = Deno.env.get("HOME") ?? Deno.env.get("USERPROFILE");
+  const home = getEnvironmentVariable("HOME") ??
+    getEnvironmentVariable("USERPROFILE");
   return home ? join(home, ".dn", "config.json") : join(".dn", "config.json");
 }
 
@@ -38,9 +45,9 @@ async function readOptional(
   label: string,
 ): Promise<DnConfigLayer | null> {
   try {
-    return parseDnConfig(await Deno.readTextFile(path), label);
+    return parseDnConfig(await readTextFile(path), label);
   } catch (error) {
-    if (error instanceof Deno.errors.NotFound) return null;
+    if (isNotFoundError(error)) return null;
     throw error;
   }
 }
@@ -169,7 +176,7 @@ async function detectRepositorySlug(
   ];
   for (const [command, args] of commands) {
     try {
-      const output = await new Deno.Command(command, {
+      const output = await new RuntimeCommand(command, {
         args,
         stdout: "piped",
         stderr: "piped",
@@ -207,7 +214,7 @@ export async function resolveDnConfig(
   );
   if (repository) mergeLayer(result, repository, "repository");
   const env = options.env ??
-    (options.includeUser === false ? {} : Deno.env.toObject());
+    (options.includeUser === false ? {} : getEnvironment());
   if (env.DN_AGENT) {
     mergeLayer(result, {
       agent: parseDnConfig(JSON.stringify({ agent: env.DN_AGENT }), "DN_AGENT")

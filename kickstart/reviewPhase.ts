@@ -1,7 +1,14 @@
 // Copyright 2026 Chesapeake Computing
 // SPDX-License-Identifier: Apache-2.0
 
-import { isAbsolute, join } from "@std/path";
+import {
+  isNotFoundError,
+  readTextFile,
+  statInfo,
+  writeTextFile,
+} from "../sdk/runtime/files.ts";
+import { getEnvironment } from "../sdk/runtime/environment.ts";
+import { isAbsolute, join } from "../sdk/runtime/path.ts";
 import type { AgentHarness } from "../sdk/github/agentHarness.ts";
 import { toAgentRunOptions } from "../sdk/github/agentHarness.ts";
 import { assembleCombinedPrompt } from "../sdk/github/prompt.ts";
@@ -204,10 +211,10 @@ export async function defaultReviewPromptPath(
 ): Promise<string> {
   for (const name of ["REVIEW.md", "review.md"] as const) {
     try {
-      const stat = await Deno.stat(join(repoRoot, name));
+      const stat = await statInfo(join(repoRoot, name));
       if (stat.isFile) return name;
     } catch (error) {
-      if (!(error instanceof Deno.errors.NotFound)) throw error;
+      if (!(isNotFoundError(error))) throw error;
     }
   }
   return "REVIEW.md";
@@ -228,14 +235,14 @@ export async function resolveReviewPrompt(
 
   const candidatePath = isAbsolute(trimmed) ? trimmed : join(repoRoot, trimmed);
   try {
-    const stat = await Deno.stat(candidatePath);
+    const stat = await statInfo(candidatePath);
     if (stat.isFile) {
-      const content = await Deno.readTextFile(candidatePath);
+      const content = await readTextFile(candidatePath);
       const warnShortPrompt = content.trim().length < 3;
       return { content, source: "file", warnShortPrompt };
     }
   } catch (error) {
-    if (!(error instanceof Deno.errors.NotFound)) {
+    if (!(isNotFoundError(error))) {
       throw error;
     }
   }
@@ -253,7 +260,7 @@ export async function resolveReviewPrompt(
 export function decideReviewSkip(
   input: DecideReviewSkipInput,
 ): ReviewSkipDecision {
-  const env = input.env ?? Deno.env.toObject();
+  const env = input.env ?? getEnvironment();
   const diffLineCount = countDiffLines(input.diff);
 
   if (input.reviewConfig == null) {
@@ -370,7 +377,7 @@ export async function runReviewImplementPass(
 
   const implementSystemPromptPathFinal =
     `${tmpDir}/system.prompt.implement.review.md`;
-  await Deno.writeTextFile(implementSystemPromptPathFinal, promptContent);
+  await writeTextFile(implementSystemPromptPathFinal, promptContent);
 
   const combinedPromptReviewPath = `${tmpDir}/combined_prompt_review.txt`;
   await assembleCombinedPrompt(

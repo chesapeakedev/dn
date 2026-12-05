@@ -1,6 +1,18 @@
 // Copyright 2026 Chesapeake Computing
 // SPDX-License-Identifier: Apache-2.0
 
+import {
+  makeTempDirectory,
+  readTextFile,
+  realPath,
+  removePath,
+  writeTextFile,
+} from "../runtime/files.ts";
+import {
+  getEnvironment,
+  getEnvironmentVariable,
+} from "../runtime/environment.ts";
+import { RuntimeCommand } from "../runtime/command.ts";
 import { formatInfo, isUnattended } from "./output.ts";
 
 /** Environment variables that should not be exposed to an interactive editor. */
@@ -40,7 +52,7 @@ export interface ReviewTextInEditorOptions {
 }
 
 function editorCommand(): string | undefined {
-  const editor = Deno.env.get("EDITOR")?.trim();
+  const editor = getEnvironmentVariable("EDITOR")?.trim();
   return editor || undefined;
 }
 
@@ -64,18 +76,18 @@ export async function openInEditor(filePath: string): Promise<boolean> {
     return false;
   }
 
-  const absolutePath = await Deno.realPath(filePath).catch(() => filePath);
+  const absolutePath = await realPath(filePath).catch(() => filePath);
 
   // `eval` preserves arguments in EDITOR while keeping the file path as a
   // quoted positional parameter. EDITOR is intentionally a user-controlled
   // shell command, matching the convention used by git and dn tidy.
-  const editorEnvironment = Deno.env.toObject();
+  const editorEnvironment = getEnvironment();
   for (const key of EDITOR_SECRET_ENV_KEYS) {
     delete editorEnvironment[key];
   }
 
   const unsetSecretKeys = EDITOR_SECRET_ENV_KEYS.join(" ");
-  const command = new Deno.Command("sh", {
+  const command = new RuntimeCommand("sh", {
     args: [
       "-c",
       `unset ${unsetSecretKeys}; eval "exec $EDITOR \\\"\\$1\\\""`,
@@ -136,16 +148,16 @@ export async function reviewTextInEditor(
   let tempDir: string | undefined;
   try {
     if (!filePath) {
-      tempDir = await Deno.makeTempDir({ prefix: "dn-editor-review-" });
+      tempDir = await makeTempDirectory({ prefix: "dn-editor-review-" });
       filePath = `${tempDir}/draft.md`;
     }
-    await Deno.writeTextFile(filePath, options.content);
+    await writeTextFile(filePath, options.content);
     await reviewInEditor(filePath);
-    return await Deno.readTextFile(filePath);
+    return await readTextFile(filePath);
   } finally {
     if (tempDir) {
       try {
-        await Deno.remove(tempDir, { recursive: true });
+        await removePath(tempDir, { recursive: true });
       } catch {
         // best-effort cleanup
       }

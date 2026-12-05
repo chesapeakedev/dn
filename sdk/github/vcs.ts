@@ -1,7 +1,12 @@
 // Copyright 2026 Chesapeake Computing
 // SPDX-License-Identifier: Apache-2.0
 
-import { $ } from "$dax";
+import {
+  changeWorkingDirectory,
+  getEnvironmentVariable,
+  getWorkingDirectory,
+} from "../runtime/environment.ts";
+import { $ } from "@david/dax";
 import { formatSummary } from "../archive/format.ts";
 import { githubApiUrl } from "./endpoints.ts";
 import { getCurrentRepoFromRemote, getDefaultBranch } from "./github-gql.ts";
@@ -415,12 +420,12 @@ export async function ensureGitIdentity(): Promise<void> {
   }
 
   if (!name) {
-    const actor = Deno.env.get("GITHUB_ACTOR") ?? "GitHub Actions";
+    const actor = getEnvironmentVariable("GITHUB_ACTOR") ?? "GitHub Actions";
     await $`git config user.name ${actor}`;
   }
   if (!email) {
-    const actor = Deno.env.get("GITHUB_ACTOR") ?? "github-actions";
-    const actorId = Deno.env.get("GITHUB_ACTOR_ID");
+    const actor = getEnvironmentVariable("GITHUB_ACTOR") ?? "github-actions";
+    const actorId = getEnvironmentVariable("GITHUB_ACTOR_ID");
     const resolvedEmail = actorId
       ? `${actorId}+${actor}@users.noreply.github.com`
       : "actions@github.com";
@@ -962,8 +967,8 @@ export async function promoteStackToTopicBranchForPr(
   options: PromoteStackToTopicBranchOptions,
 ): Promise<GitContext> {
   const { repoRoot, vcs, trunk, branchName, gitRemote } = options;
-  const previousCwd = Deno.cwd();
-  await Deno.chdir(repoRoot);
+  const previousCwd = getWorkingDirectory();
+  await changeWorkingDirectory(repoRoot);
   try {
     await ensureGitIdentity();
     const previousBranch = await getCurrentBranch(vcs);
@@ -1003,6 +1008,6 @@ export async function promoteStackToTopicBranchForPr(
     await pushExistingTopicBranchForPr(gitContext, gitRemote);
     return gitContext;
   } finally {
-    await Deno.chdir(previousCwd);
+    await changeWorkingDirectory(previousCwd);
   }
 }

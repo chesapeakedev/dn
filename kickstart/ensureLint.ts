@@ -13,7 +13,7 @@ import {
   isEnsureActive,
   runEnsureRecipe,
   type RunEnsureRecipeOptions,
-} from "../cli/ensure.ts";
+} from "../sdk/ensure.ts";
 import { resolveDnConfig } from "../sdk/config/resolve.ts";
 import type { DnEnsureConfig, DnEnsureRecipe } from "../sdk/config/types.ts";
 import type { AgentHarness } from "../sdk/github/agentHarness.ts";

@@ -1,7 +1,7 @@
 // Copyright 2026 Chesapeake Computing
 // SPDX-License-Identifier: Apache-2.0
 
-import { ObsidianClient } from "@chesapeake/obsidian-gql";
+import { GitHubGraphQLClient } from "./graphqlClient.ts";
 import { getCurrentRepoFromRemote, getDefaultBranch } from "./github-gql.ts";
 import type { IssueData } from "./issue.ts";
 import { resolveGitHubToken } from "./token.ts";
@@ -92,13 +92,12 @@ export async function createPR(
     prBody = `Closes #${issueData.number}`;
   }
 
-  const client = new ObsidianClient({
+  const client = new GitHubGraphQLClient({
     endpoint: githubGraphqlUrl(),
     headers: {
       Authorization: `Bearer ${token}`,
       "User-Agent": "dn-github-graphql",
     },
-    useCache: false,
   });
 
   // Get repository ID first (required for createPullRequest mutation)

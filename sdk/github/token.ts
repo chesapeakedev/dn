@@ -9,7 +9,9 @@
  *   GITHUB_TOKEN (or DANGEROUS_GITHUB_TOKEN) → gh auth token → dn cache → throw.
  */
 
-import { $ } from "$dax";
+import { isNotFoundError, readTextFile, removePath } from "../runtime/files.ts";
+import { getEnvironmentVariable } from "../runtime/environment.ts";
+import { $ } from "@david/dax";
 
 const ENV_TOKEN_KEY = "GITHUB_TOKEN";
 const LEGACY_ENV_TOKEN_KEY = "DANGEROUS_GITHUB_TOKEN";
@@ -40,8 +42,8 @@ let resolved: Promise<ResolvedGitHubToken> | null = null;
  * ~/.config/dn on Unix, %APPDATA%\dn on Windows.
  */
 export function getDnConfigDir(): string {
-  const home = Deno.env.get("HOME");
-  const appData = Deno.env.get("APPDATA");
+  const home = getEnvironmentVariable("HOME");
+  const appData = getEnvironmentVariable("APPDATA");
   if (appData) {
     return `${appData.replace(/\//g, "\\")}\\dn`;
   }
@@ -64,7 +66,7 @@ export function getCachedTokenPath(): string {
 export async function readCachedToken(): Promise<string | null> {
   const path = getCachedTokenPath();
   try {
-    const content = await Deno.readTextFile(path);
+    const content = await readTextFile(path);
     const token = content.trim();
     return token.length > 0 ? token : null;
   } catch {
@@ -84,7 +86,7 @@ async function readGhAuthToken(): Promise<string | null> {
 
 function defaultDeps(): TokenResolverDeps {
   return {
-    getEnv: (key) => Deno.env.get(key),
+    getEnv: (key) => getEnvironmentVariable(key),
     readGhToken: readGhAuthToken,
     readCachedToken,
   };
@@ -156,11 +158,11 @@ export async function resolveGitHubTokenDetails(): Promise<
 export async function clearCachedToken(): Promise<boolean> {
   const path = getCachedTokenPath();
   try {
-    await Deno.remove(path);
+    await removePath(path);
     clearTokenCache();
     return true;
   } catch (e) {
-    if (e instanceof Deno.errors.NotFound) {
+    if (isNotFoundError(e)) {
       clearTokenCache();
       return false;
     }

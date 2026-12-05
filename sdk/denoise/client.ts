@@ -1,6 +1,7 @@
 // Copyright 2026 Chesapeake Computing
 // SPDX-License-Identifier: Apache-2.0
 
+import { getEnvironmentVariable } from "../runtime/environment.ts";
 import { DEFAULT_DENOISE_API_URL } from "../runner/client.ts";
 
 export interface DenoiseApiClientOptions {
@@ -48,7 +49,7 @@ export function assertTrustedDenoiseApiUrl(apiUrl: string): void {
 
 export function isInsecureDenoiseApiAllowed(): boolean {
   try {
-    return Deno.env.get("DN_DENOISE_API_INSECURE") === "1";
+    return getEnvironmentVariable("DN_DENOISE_API_INSECURE") === "1";
   } catch {
     return false;
   }

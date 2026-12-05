@@ -1,11 +1,12 @@
 // Copyright 2026 Chesapeake Computing
 // SPDX-License-Identifier: Apache-2.0
 
-import { ObsidianClient } from "@chesapeake/obsidian-gql";
+import { GitHubGraphQLClient } from "../github/graphqlClient.ts";
 import type {
   AuthConfig,
   GitHubCallbackResult,
   GitHubOAuthConfig,
+  KeyValueStore,
   OAuthState,
   User as _User,
 } from "./types.ts";
@@ -71,13 +72,12 @@ export async function getGitHubUser(accessToken: string): Promise<{
   name?: string;
   email?: string;
 }> {
-  const client = new ObsidianClient({
+  const client = new GitHubGraphQLClient({
     endpoint: githubGraphqlUrl(),
     headers: {
       Authorization: `Bearer ${accessToken}`,
       "User-Agent": "dn-github-graphql",
     },
-    useCache: false,
   });
 
   const result = await client.query(GET_VIEWER_QUERY, {
@@ -132,7 +132,7 @@ export async function getGitHubUser(accessToken: string): Promise<{
  */
 export async function handleGitHubAuth(
   req: Request,
-  kv: Deno.Kv,
+  kv: KeyValueStore,
   config: GitHubOAuthConfig,
   authConfig?: AuthConfig,
 ): Promise<Response> {
@@ -169,7 +169,7 @@ export async function handleGitHubAuth(
  */
 export async function handleGitHubCallback(
   req: Request,
-  kv: Deno.Kv,
+  kv: KeyValueStore,
   config: GitHubOAuthConfig,
   authConfig?: AuthConfig,
 ): Promise<Response> {
@@ -267,7 +267,7 @@ export async function handleGitHubCallback(
  */
 export async function handleGitHubSetup(
   req: Request,
-  kv: Deno.Kv,
+  kv: KeyValueStore,
   config: GitHubOAuthConfig,
 ): Promise<Response> {
   const url = new URL(req.url);
@@ -336,7 +336,7 @@ export interface InitiateGitHubAuthOptions {
  * @returns The URL to redirect the user to.
  */
 export async function initiateGitHubAuth(
-  kv: Deno.Kv,
+  kv: KeyValueStore,
   config: GitHubOAuthConfig,
   authConfig?: AuthConfig,
   options?: InitiateGitHubAuthOptions,
@@ -375,7 +375,7 @@ export async function initiateGitHubAuth(
 export async function validateGitHubCallback(
   code: string,
   state: string,
-  kv: Deno.Kv,
+  kv: KeyValueStore,
   config: GitHubOAuthConfig,
 ): Promise<GitHubCallbackResult> {
   const stateResult = await kv.get<OAuthState>(["oauth_state", state]);

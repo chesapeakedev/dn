@@ -23,13 +23,18 @@
  *   SAVE_CTX: set to "1" to preserve debug files on success
  */
 
+import { statInfo } from "../sdk/runtime/files.ts";
+import {
+  getEnvironmentVariable,
+  getWorkingDirectory,
+} from "../sdk/runtime/environment.ts";
 import type { AgentSelection } from "../sdk/github/agentHarness.ts";
 import { extractAgentSelectionFromArgs } from "../sdk/github/agentHarness.ts";
 import { resolveLocalAgentHarness } from "../sdk/config/localAgent.ts";
 import type { PublishMode } from "../sdk/github/publish.ts";
 import { parsePublishMode } from "../sdk/github/publish.ts";
 import { type OrchestratorConfig, runOrchestrator } from "./orchestrator.ts";
-import { resolve } from "@std/path";
+import { resolve } from "../sdk/runtime/path.ts";
 
 /**
  * Parses command-line arguments to extract flags and issue source.
@@ -65,12 +70,12 @@ async function parseArgs(): Promise<{
   }
 
   if (!issueUrl) {
-    issueUrl = Deno.env.get("ISSUE") || null;
+    issueUrl = getEnvironmentVariable("ISSUE") || null;
   }
 
   const resolvedWorkspaceRoot = workspaceRoot ??
-    Deno.env.get("WORKSPACE_ROOT") ??
-    Deno.cwd();
+    getEnvironmentVariable("WORKSPACE_ROOT") ??
+    getWorkingDirectory();
 
   const agent = await resolveLocalAgentHarness({
     repoRoot: resolvedWorkspaceRoot,
@@ -127,7 +132,7 @@ async function main() {
     console.error(e instanceof Error ? e.message : String(e));
     Deno.exit(1);
   }
-  const saveCtx = Deno.env.get("SAVE_CTX") === "1";
+  const saveCtx = getEnvironmentVariable("SAVE_CTX") === "1";
 
   if (!issueUrl) {
     console.error(
@@ -193,7 +198,7 @@ async function main() {
     if (!workspaceRoot) {
       throw new Error("Workspace root could not be resolved.");
     }
-    const stat = await Deno.stat(workspaceRoot);
+    const stat = await statInfo(workspaceRoot);
     if (!stat.isDirectory) {
       throw new Error(`Workspace root is not a directory: ${workspaceRoot}`);
     }

@@ -4,6 +4,11 @@
 import type { OpenCodeResult } from "./opencode.ts";
 import { isAgentTraceEnabled } from "./output.ts";
 import {
+  writeStandardError,
+  writeStandardOutput,
+} from "../runtime/terminal.ts";
+import { RuntimeCommand } from "../runtime/command.ts";
+import {
   NullReporter,
   type ProgressReporter,
   streamAgentOutput,
@@ -25,28 +30,27 @@ export async function runAgentCommand(
   timeoutMessage?: string,
   options: AgentCommandOptions = {},
 ): Promise<OpenCodeResult> {
-  const child = new Deno.Command(command, {
+  const child = new RuntimeCommand(command, {
     args,
     cwd,
     stdin: "null",
     stdout: "piped",
     stderr: "piped",
   }).spawn();
+  if (child.stdout === null || child.stderr === null) {
+    throw new Error("Agent command output streams were not created.");
+  }
   const streamLive = isAgentTraceEnabled();
   const output = Promise.all([
     streamAgentOutput(child.stdout, reporter, {
       phase,
       stream: "stdout",
-      ...(streamLive
-        ? { write: (chunk: Uint8Array) => Deno.stdout.write(chunk) }
-        : {}),
+      ...(streamLive ? { write: writeStandardOutput } : {}),
     }),
     streamAgentOutput(child.stderr, reporter, {
       phase,
       stream: "stderr",
-      ...(streamLive
-        ? { write: (chunk: Uint8Array) => Deno.stderr.write(chunk) }
-        : {}),
+      ...(streamLive ? { write: writeStandardError } : {}),
     }),
   ]);
 

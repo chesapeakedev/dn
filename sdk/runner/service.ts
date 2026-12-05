@@ -1,7 +1,23 @@
 // Copyright 2026 Chesapeake Computing
 // SPDX-License-Identifier: Apache-2.0
 
-import { dirname, join } from "@std/path";
+import {
+  changeMode,
+  isNotFoundError,
+  makeDirectory,
+  readTextFile,
+  removePath,
+  statInfo,
+  writeTextFile,
+} from "../runtime/files.ts";
+import { getEnvironmentVariable } from "../runtime/environment.ts";
+import { RuntimeCommand } from "../runtime/command.ts";
+import {
+  getHostPlatform,
+  getUserId,
+  killProcess,
+} from "../runtime/platform.ts";
+import { dirname, join } from "../runtime/path.ts";
 
 /** Supported user-service managers for device runners. */
 export type RunnerServicePlatform = "darwin" | "linux";
@@ -105,8 +121,8 @@ export function launchdServiceTarget(uid: number): string {
 export const LAUNCHCTL_EINPROGRESS = 36;
 
 function requireUserId(): number {
-  const uid = Deno.uid();
-  if (uid === null) {
+  const uid = getUserId();
+  if (uid === undefined) {
     throw new Error("Device runners require a logged-in user id.");
   }
   return uid;
@@ -132,7 +148,8 @@ function systemdQuote(value: string): string {
 export function generateLaunchdService(
   command: string[],
   homeDirectory: string,
-  pathValue: string = Deno.env.get("PATH") ?? "/usr/local/bin:/usr/bin:/bin",
+  pathValue: string = getEnvironmentVariable("PATH") ??
+    "/usr/local/bin:/usr/bin:/bin",
 ): RunnerServiceDefinition {
   if (command.length === 0) throw new Error("Runner service command is empty.");
   const argumentsXml = command.map((argument) =>
@@ -191,7 +208,8 @@ ${argumentsXml}
 export function generateSystemdService(
   command: string[],
   homeDirectory: string,
-  pathValue: string = Deno.env.get("PATH") ?? "/usr/local/bin:/usr/bin:/bin",
+  pathValue: string = getEnvironmentVariable("PATH") ??
+    "/usr/local/bin:/usr/bin:/bin",
 ): RunnerServiceDefinition {
   if (command.length === 0) throw new Error("Runner service command is empty.");
   return {
@@ -228,7 +246,7 @@ WantedBy=default.target
 export function generateRunnerService(
   command: string[],
   homeDirectory: string,
-  platform: string = Deno.build.os,
+  platform: string = getHostPlatform(),
 ): RunnerServiceDefinition {
   if (platform === "darwin") {
     return generateLaunchdService(command, homeDirectory);
@@ -248,7 +266,7 @@ function xmlUnescape(value: string): string {
 
 async function defaultProcessExists(pid: number): Promise<boolean> {
   try {
-    const output = await new Deno.Command("ps", {
+    const output = await new RuntimeCommand("ps", {
       args: ["-p", String(pid), "-o", "pid="],
       stdout: "piped",
       stderr: "piped",
@@ -264,7 +282,7 @@ function defaultKillProcess(
   pid: number,
   signal: "SIGTERM" | "SIGKILL",
 ): Promise<void> {
-  Deno.kill(pid, signal);
+  killProcess(pid, signal);
   return Promise.resolve();
 }
 
@@ -272,7 +290,7 @@ const defaultServiceProbe: RunnerServiceCommandProbe = {
   async run(command, args) {
     const timeout = AbortSignal.timeout(10_000);
     try {
-      const output = await new Deno.Command(command, {
+      const output = await new RuntimeCommand(command, {
         args,
         stdout: "piped",
         stderr: "piped",
@@ -293,7 +311,7 @@ const defaultServiceProbe: RunnerServiceCommandProbe = {
           code: 124,
         };
       }
-      if (error instanceof Deno.errors.NotFound) {
+      if (isNotFoundError(error)) {
         return {
           success: false,
           stdout: "",
@@ -306,15 +324,15 @@ const defaultServiceProbe: RunnerServiceCommandProbe = {
   },
   async exists(path) {
     try {
-      await Deno.stat(path);
+      await statInfo(path);
       return true;
     } catch (error) {
-      if (error instanceof Deno.errors.NotFound) return false;
+      if (isNotFoundError(error)) return false;
       throw error;
     }
   },
   readText(path) {
-    return Deno.readTextFile(path);
+    return readTextFile(path);
   },
   processExists: defaultProcessExists,
   killProcess: defaultKillProcess,
@@ -411,7 +429,7 @@ export async function inspectRunnerService(
   const queried = supervisor === "launchd"
     ? await probe.run("launchctl", [
       "print",
-      `gui/${options.uid ?? Deno.uid()}/${RUNNER_SERVICE_LABEL}`,
+      `gui/${options.uid ?? getUserId()}/${RUNNER_SERVICE_LABEL}`,
     ])
     : await probe.run("systemctl", [
       "--user",
@@ -580,7 +598,7 @@ async function runServiceCommand(
   args: string[],
   allowFailure = false,
 ): Promise<void> {
-  const output = await new Deno.Command(command, {
+  const output = await new RuntimeCommand(command, {
     args,
     stdout: "piped",
     stderr: "piped",
@@ -602,12 +620,12 @@ export async function installRunnerService(
   definition: RunnerServiceDefinition,
   options: InstallRunnerServiceOptions = {},
 ): Promise<void> {
-  await Deno.mkdir(dirname(definition.path), { recursive: true });
-  await Deno.writeTextFile(definition.path, definition.content, {
+  await makeDirectory(dirname(definition.path), { recursive: true });
+  await writeTextFile(definition.path, definition.content, {
     mode: 0o600,
   });
-  if (Deno.build.os !== "windows") {
-    await Deno.chmod(definition.path, 0o600);
+  if (getHostPlatform() !== "windows") {
+    await changeMode(definition.path, 0o600);
   }
   if (definition.platform === "darwin") {
     await replaceLaunchdService(definition, options);
@@ -652,9 +670,9 @@ export async function startRunnerService(
   options: InstallRunnerServiceOptions = {},
 ): Promise<void> {
   try {
-    await Deno.stat(definition.path);
+    await statInfo(definition.path);
   } catch (error) {
-    if (error instanceof Deno.errors.NotFound) {
+    if (isNotFoundError(error)) {
       throw new Error(
         `Runner user service is not installed at ${definition.path}.`,
       );
@@ -698,9 +716,9 @@ export async function uninstallRunnerService(
 ): Promise<void> {
   await stopRunnerService(definition);
   try {
-    await Deno.remove(definition.path);
+    await removePath(definition.path);
   } catch (error) {
-    if (!(error instanceof Deno.errors.NotFound)) throw error;
+    if (!(isNotFoundError(error))) throw error;
   }
   if (definition.platform === "linux") {
     await runServiceCommand(

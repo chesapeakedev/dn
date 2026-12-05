@@ -5,6 +5,15 @@
  * `dn research` phase: read-only codebase investigation for outer harnesses.
  */
 
+import {
+  makeDirectory,
+  readTextFile,
+  writeTextFile,
+} from "../sdk/runtime/files.ts";
+import {
+  getEnvironmentVariable,
+  getWorkingDirectory,
+} from "../sdk/runtime/environment.ts";
 import type { IssueData } from "../sdk/github/issue.ts";
 import {
   fetchIssueFromUrl,
@@ -35,7 +44,7 @@ import {
 } from "./output.ts";
 import type { SandboxFlagValue } from "../sdk/sandbox/resolve.ts";
 import { createRunTmpDir, runAgentPhaseInSandbox } from "../sdk/sandbox/mod.ts";
-import { dirname, resolve } from "@std/path";
+import { dirname, resolve } from "../sdk/runtime/path.ts";
 
 /** Configuration for {@link runResearchPhase}. */
 export interface ResearchRunConfig {
@@ -74,7 +83,8 @@ export interface ResearchPhaseResult {
 }
 
 function workspaceRoot(config: ResearchRunConfig): string {
-  return config.workspaceRoot ?? Deno.env.get("WORKSPACE_ROOT") ?? Deno.cwd();
+  return config.workspaceRoot ?? getEnvironmentVariable("WORKSPACE_ROOT") ??
+    getWorkingDirectory();
 }
 
 function stagingPathRelative(
@@ -168,8 +178,8 @@ export async function runResearchPhase(
     }
 
     const systemPromptPath = `${tmpDir}/system.prompt.research.md`;
-    await Deno.writeTextFile(systemPromptPath, promptContent);
-    await Deno.writeTextFile(stagingAbsolute, "");
+    await writeTextFile(systemPromptPath, promptContent);
+    await writeTextFile(stagingAbsolute, "");
 
     await assembleCombinedPrompt(
       combinedPromptPath,
@@ -221,14 +231,14 @@ export async function runResearchPhase(
 
     await checkResearchReport(stagingAbsolute);
 
-    let markdown = await Deno.readTextFile(stagingAbsolute);
+    let markdown = await readTextFile(stagingAbsolute);
     const reviewed = await reviewTextInEditor({
       content: markdown,
       path: stagingAbsolute,
     });
     markdown = reviewed.trim();
     if (markdown.length > 0) {
-      await Deno.writeTextFile(stagingAbsolute, markdown);
+      await writeTextFile(stagingAbsolute, markdown);
       await checkResearchReport(stagingAbsolute);
     }
 
@@ -236,8 +246,8 @@ export async function runResearchPhase(
     const outputRel = config.outputPath?.trim().replace(/^\/+/, "");
     if (outputRel) {
       const outputAbsolute = resolve(normalizedRoot, outputRel);
-      await Deno.mkdir(dirname(outputAbsolute), { recursive: true });
-      await Deno.writeTextFile(outputAbsolute, markdown);
+      await makeDirectory(dirname(outputAbsolute), { recursive: true });
+      await writeTextFile(outputAbsolute, markdown);
       writtenPath = outputRel;
       console.error(formatInfo(`Wrote research report to ${outputRel}`));
     }

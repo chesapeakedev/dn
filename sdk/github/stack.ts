@@ -1,6 +1,7 @@
 // Copyright 2026 Chesapeake Computing
 // SPDX-License-Identifier: Apache-2.0
 
+import { readTextFile, writeTextFile } from "../runtime/files.ts";
 import {
   parseFrontmatter,
   stringifyFrontmatter,
@@ -179,7 +180,7 @@ export async function markMilestoneStackItemDone(
   stackMarkdownPath: string,
   targetRef: string,
 ): Promise<void> {
-  const raw = await Deno.readTextFile(stackMarkdownPath);
+  const raw = await readTextFile(stackMarkdownPath);
   const { frontmatter, body } = parseFrontmatter(raw);
   const lines = body.split(/\r?\n/);
   let targetGh: Awaited<ReturnType<typeof resolveGitHubRef>> | null = null;
@@ -231,7 +232,7 @@ export async function markMilestoneStackItemDone(
       `No unchecked stack item found for ref: ${targetRef}`,
     );
   }
-  await Deno.writeTextFile(
+  await writeTextFile(
     stackMarkdownPath,
     stringifyFrontmatter(frontmatter, newLines.join("\n")),
   );

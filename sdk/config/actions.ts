@@ -1,7 +1,12 @@
 // Copyright 2026 Chesapeake Computing
 // SPDX-License-Identifier: Apache-2.0
 
-import { join } from "@std/path";
+import {
+  isNotFoundError,
+  readTextFile,
+  writeTextFile,
+} from "../runtime/files.ts";
+import { join } from "../runtime/path.ts";
 import { DN_LEGACY_CONFIG_PATH, DN_REPOSITORY_CONFIG_PATH } from "./resolve.ts";
 import type { ResolvedDnConfig } from "./types.ts";
 import type { AgentHarness } from "../github/agentHarness.ts";
@@ -101,9 +106,9 @@ export async function upsertRepositoryHarnessAgent(
   const path = join(repoRoot, DN_REPOSITORY_CONFIG_PATH);
   let raw: Record<string, unknown> = { schema_version: "2.0" };
   try {
-    raw = JSON.parse(await Deno.readTextFile(path)) as Record<string, unknown>;
+    raw = JSON.parse(await readTextFile(path)) as Record<string, unknown>;
   } catch (error) {
-    if (!(error instanceof Deno.errors.NotFound)) throw error;
+    if (!(isNotFoundError(error))) throw error;
   }
   const harness = isPlainObject(raw.harness) ? raw.harness : {};
   const defaults = isPlainObject(harness.defaults) ? harness.defaults : {};
@@ -115,7 +120,7 @@ export async function upsertRepositoryHarnessAgent(
   if (options.dryRun === true) {
     return { path, written: false };
   }
-  await Deno.writeTextFile(path, content);
+  await writeTextFile(path, content);
   return { path, written: true };
 }
 

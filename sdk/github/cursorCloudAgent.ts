@@ -1,6 +1,10 @@
 // Copyright 2026 Chesapeake Computing
 // SPDX-License-Identifier: Apache-2.0
 
+import {
+  getEnvironment,
+  getEnvironmentVariable,
+} from "../runtime/environment.ts";
 import { createProgressReporter, type ProgressReporter } from "./progress.ts";
 import { githubServerUrl, parseConfiguredIssueUrl } from "./endpoints.ts";
 
@@ -165,7 +169,7 @@ ${plan}${includedSection}${steeringSection}`;
  * wait for the Cursor cloud run and emit progress events.
  */
 export function isCursorCloudProgressWaitEnabled(
-  env: Record<string, string | undefined> = Deno.env.toObject(),
+  env: Record<string, string | undefined> = getEnvironment(),
 ): boolean {
   if (!env.DN_DISPATCH_ID?.trim()) return false;
   if (env.DN_PROGRESS === "ndjson") return true;
@@ -200,7 +204,7 @@ async function loadCursorCloudSdk(): Promise<CursorCloudSdk> {
 
 /** Returns the Cursor API key or raises a clear command-line error. */
 export function requireCursorApiKey(
-  apiKey = Deno.env.get("CURSOR_API_KEY"),
+  apiKey = getEnvironmentVariable("CURSOR_API_KEY"),
 ): string {
   if (!apiKey) {
     throw new Error(
@@ -261,7 +265,7 @@ export async function startCursorCloudAgent(
 export async function runCursorCloudAgentTracked(
   options: StartCursorCloudAgentOptions,
   sdk?: CursorCloudSdk,
-  env: Record<string, string | undefined> = Deno.env.toObject(),
+  env: Record<string, string | undefined> = getEnvironment(),
   reporter: ProgressReporter = createProgressReporter(env),
 ): Promise<CursorCloudTrackedResult> {
   if (!isCursorCloudProgressWaitEnabled(env)) {

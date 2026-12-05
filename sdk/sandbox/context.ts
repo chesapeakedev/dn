@@ -1,6 +1,7 @@
 // Copyright 2026 Chesapeake Computing
 // SPDX-License-Identifier: Apache-2.0
 
+import { makeDirectory, makeTempDirectory } from "../runtime/files.ts";
 import type { SandboxExecContext } from "./types.ts";
 import { ensureWorkspaceStateDir } from "../workspaceState.ts";
 
@@ -32,8 +33,8 @@ export async function createRunTmpDir(
   if (isSandboxActive()) {
     await ensureWorkspaceStateDir(workspaceRoot);
     const baseDir = getWorkspaceTmpDir(workspaceRoot);
-    await Deno.mkdir(baseDir, { recursive: true });
-    return await Deno.makeTempDir({ dir: baseDir, prefix });
+    await makeDirectory(baseDir, { recursive: true });
+    return await makeTempDirectory({ dir: baseDir, prefix });
   }
-  return await Deno.makeTempDir({ prefix });
+  return await makeTempDirectory({ prefix });
 }

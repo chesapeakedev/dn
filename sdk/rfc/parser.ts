@@ -5,6 +5,11 @@
  * RFC frontmatter parsing and content handling.
  */
 
+import {
+  isNotFoundError,
+  readTextFile,
+  writeTextFile,
+} from "../runtime/files.ts";
 import { parseFrontmatter } from "../tasks/frontmatter.ts";
 import { isRfcStatus, type Rfc, type RfcMetadata } from "./types.ts";
 
@@ -135,7 +140,7 @@ export async function computeContentHash(content: string): Promise<string> {
  * Reads and validates an RFC markdown file.
  */
 export async function readRfc(path: string): Promise<Rfc> {
-  const content = await Deno.readTextFile(path);
+  const content = await readTextFile(path);
   const metadata = parseRfcMetadata(content);
   if (!metadata) {
     throw new Error(
@@ -156,7 +161,7 @@ export async function readRfcIfExists(path: string): Promise<Rfc | null> {
   try {
     return await readRfc(path);
   } catch (error) {
-    if (error instanceof Deno.errors.NotFound) return null;
+    if (isNotFoundError(error)) return null;
     throw error;
   }
 }
@@ -169,5 +174,5 @@ export async function writeRfc(
   metadata: RfcMetadata,
   body: string = "",
 ): Promise<void> {
-  await Deno.writeTextFile(path, createRfcContent(metadata, body));
+  await writeTextFile(path, createRfcContent(metadata, body));
 }

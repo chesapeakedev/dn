@@ -1,6 +1,7 @@
 // Copyright 2026 Chesapeake Computing
 // SPDX-License-Identifier: Apache-2.0
 
+import { getEnvironment } from "../runtime/environment.ts";
 import {
   getRunnerConfigPaths,
   loadRunnerCredential,
@@ -37,7 +38,7 @@ function envValue(
  * tokens like an exe.dev pet VM instead of using a pre-registered laptop path.
  */
 export function cloudRunnerEnabled(
-  env: Record<string, string | undefined> = Deno.env.toObject(),
+  env: Record<string, string | undefined> = getEnvironment(),
 ): boolean {
   return envValue(env, DN_RUNNER_PROVIDER_ENV) === "exe.dev" ||
     envValue(env, "DN_RUNNER_CLOUD") === "1";
@@ -49,7 +50,7 @@ export function cloudRunnerEnabled(
  * @returns null when the required pairing env vars are missing
  */
 export function runnerCredentialFromEnv(
-  env: Record<string, string | undefined> = Deno.env.toObject(),
+  env: Record<string, string | undefined> = getEnvironment(),
 ): StoredRunnerCredential | null {
   const credential = envValue(env, DN_RUNNER_CREDENTIAL_ENV);
   const apiUrl = envValue(env, DN_RUNNER_API_URL_ENV);
@@ -80,7 +81,7 @@ export function runnerCredentialFromEnv(
  * @returns the on-disk credential, or null when pairing env is absent
  */
 export async function bootstrapRunnerCredentialFromEnv(
-  env: Record<string, string | undefined> = Deno.env.toObject(),
+  env: Record<string, string | undefined> = getEnvironment(),
   paths: RunnerConfigPaths = getRunnerConfigPaths(),
 ): Promise<StoredRunnerCredential | null> {
   const existing = await loadRunnerCredential(paths);

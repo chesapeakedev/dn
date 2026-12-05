@@ -1,6 +1,7 @@
 // Copyright 2026 Chesapeake Computing
 // SPDX-License-Identifier: Apache-2.0
 
+import { readTextFile, removePath, writeTextFile } from "../runtime/files.ts";
 import { commitWorkspace } from "../archive/commit.ts";
 import { deriveCommitMessage } from "../archive/derive.ts";
 
@@ -16,7 +17,7 @@ export async function runLandSingle(
 ): Promise<void> {
   let planContent: string;
   try {
-    planContent = await Deno.readTextFile(planFilePath);
+    planContent = await readTextFile(planFilePath);
   } catch (e) {
     throw new Error(
       `Cannot read plan file: ${planFilePath}. ${
@@ -37,13 +38,13 @@ export async function runLandSingle(
 
   let removedPlan = false;
   try {
-    await Deno.remove(planFilePath);
+    await removePath(planFilePath);
     removedPlan = true;
     await commitWorkspace(message);
   } catch (e) {
     if (removedPlan) {
       try {
-        await Deno.writeTextFile(planFilePath, planContent);
+        await writeTextFile(planFilePath, planContent);
       } catch (restoreError) {
         console.error(
           `Warning: Could not restore plan file after land failure: ${planFilePath}`,

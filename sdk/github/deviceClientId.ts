@@ -1,6 +1,8 @@
 // Copyright 2026 Chesapeake Computing
 // SPDX-License-Identifier: Apache-2.0
 
+import { getEnvironmentVariable } from "../runtime/environment.ts";
+
 /**
  * Client ID used for complementary `dn auth` device flow.
  *
@@ -20,7 +22,8 @@ const FALLBACK_CLIENT_ID_ENV = "GITHUB_DEVICE_CLIENT_ID";
  * Env override wins; otherwise the embedded Denoise app ID is used.
  */
 export function resolveDeviceClientId(
-  getEnv: (key: string) => string | undefined = (key) => Deno.env.get(key),
+  getEnv: (key: string) => string | undefined = (key) =>
+    getEnvironmentVariable(key),
 ): string {
   const override = getEnv(CLIENT_ID_ENV) ?? getEnv(FALLBACK_CLIENT_ID_ENV);
   if (override != null && override.trim().length > 0) {

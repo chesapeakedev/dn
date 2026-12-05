@@ -1,6 +1,11 @@
 // Copyright 2026 Chesapeake Computing
 // SPDX-License-Identifier: Apache-2.0
 
+import { makeTempFile, readTextFile, removePath } from "../runtime/files.ts";
+import {
+  getEnvironmentVariable,
+  getWorkingDirectory,
+} from "../runtime/environment.ts";
 import { createDefaultCommandRunner } from "./prerequisites.ts";
 import { buildGitAddArgv } from "./paths.ts";
 import type { CommandRunner } from "./types.ts";
@@ -18,11 +23,12 @@ const EXE_DEV_API_TIMEOUT_MS = 30_000;
 
 /** Resolve the exe.dev endpoint, allowing an isolated contract twin. */
 export function exeDevApiUrl(): string {
-  const value = Deno.env.get("EXE_DEV_API_URL") ?? DEFAULT_EXE_DEV_API_URL;
+  const value = getEnvironmentVariable("EXE_DEV_API_URL") ??
+    DEFAULT_EXE_DEV_API_URL;
   const url = new URL(value);
   if (
     url.protocol !== "https:" &&
-    Deno.env.get("EXE_DEV_ALLOW_INSECURE_HTTP") !== "1"
+    getEnvironmentVariable("EXE_DEV_ALLOW_INSECURE_HTTP") !== "1"
   ) {
     throw new Error(
       "EXE_DEV_API_URL must use HTTPS unless EXE_DEV_ALLOW_INSECURE_HTTP=1",
@@ -54,7 +60,7 @@ export function createDefaultExeDevHttpClient(): ExeDevHttpClient {
 }
 
 function requireExeToken(): string {
-  const token = Deno.env.get("EXE_TOKEN")?.trim();
+  const token = getEnvironmentVariable("EXE_TOKEN")?.trim();
   if (!token) {
     throw new Error(
       "EXE_TOKEN is required for exe.dev sandbox. Run: make exe_dev_token",
@@ -221,7 +227,7 @@ export class ExeDevRunner implements SandboxRunner {
     }
 
     const exclude = this.syncExclude.get(handle.id) ?? [];
-    const gitDir = this.repoRoots.get(handle.id) ?? Deno.cwd();
+    const gitDir = this.repoRoots.get(handle.id) ?? getWorkingDirectory();
     const currentBranchResult = await this.commandRunner.run([
       "git",
       "rev-parse",
@@ -343,14 +349,14 @@ export class ExeDevRunner implements SandboxRunner {
     const response = await this.http.exec(token, vmPushCmd);
     assertExeRequestSucceeded(response, "Publishing the exe.dev workspace");
 
-    const gitDir = this.repoRoots.get(handle.id) ?? Deno.cwd();
+    const gitDir = this.repoRoots.get(handle.id) ?? getWorkingDirectory();
     const fetchResult = await this.commandRunner.run(
       ["git", "fetch", "origin", branch],
       { cwd: gitDir },
     );
     assertCommandSucceeded(fetchResult, `Fetching sandbox branch ${branch}`);
 
-    const patchPath = await Deno.makeTempFile({
+    const patchPath = await makeTempFile({
       prefix: "dn-sandbox-",
       suffix: ".patch",
     });
@@ -368,7 +374,7 @@ export class ExeDevRunner implements SandboxRunner {
         { cwd: gitDir },
       );
       assertCommandSucceeded(diffResult, "Preparing the sandbox output patch");
-      const patch = await Deno.readTextFile(patchPath);
+      const patch = await readTextFile(patchPath);
       if (patch.trim()) {
         const applyResult = await this.commandRunner.run(
           ["git", "apply", patchPath],
@@ -377,7 +383,7 @@ export class ExeDevRunner implements SandboxRunner {
         assertCommandSucceeded(applyResult, "Applying the sandbox output");
       }
     } finally {
-      await Deno.remove(patchPath);
+      await removePath(patchPath);
     }
 
     console.log(

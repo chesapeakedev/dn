@@ -24,4 +24,4 @@ export {
   setUnattended,
   shouldBrandDn,
   Spinner,
-} from "../cli/output.ts";
+} from "../sdk/github/output.ts";

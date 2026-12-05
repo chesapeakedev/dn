@@ -1,7 +1,12 @@
 // Copyright 2026 Chesapeake Computing
 // SPDX-License-Identifier: Apache-2.0
 
-import type { AuthConfig, GoogleOAuthConfig, User as _User } from "./types.ts";
+import type {
+  AuthConfig,
+  GoogleOAuthConfig,
+  KeyValueStore,
+  User as _User,
+} from "./types.ts";
 import { createSessionCookie, generateState, storeSession } from "./session.ts";
 import { createOrGetUser } from "./user.ts";
 
@@ -85,7 +90,7 @@ export async function getGoogleUser(accessToken: string): Promise<{
  */
 export async function handleGoogleAuth(
   _req: Request,
-  kv: Deno.Kv,
+  kv: KeyValueStore,
   config: GoogleOAuthConfig,
   authConfig?: AuthConfig,
 ): Promise<Response> {
@@ -120,7 +125,7 @@ export async function handleGoogleAuth(
  */
 export async function handleGoogleCallback(
   req: Request,
-  kv: Deno.Kv,
+  kv: KeyValueStore,
   config: GoogleOAuthConfig,
   authConfig?: AuthConfig,
 ): Promise<Response> {

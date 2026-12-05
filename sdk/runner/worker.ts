@@ -1,6 +1,20 @@
 // Copyright 2026 Chesapeake Computing
 // SPDX-License-Identifier: Apache-2.0
 
+import {
+  makeTempDirectory,
+  readDirectory,
+  readTextFile,
+  removePath,
+  statInfo,
+  writeTextFile,
+} from "../runtime/files.ts";
+import { getEnvironment } from "../runtime/environment.ts";
+import {
+  RuntimeCommand,
+  type RuntimeCommandOutput,
+  type RuntimeSignal,
+} from "../runtime/command.ts";
 import { formatElapsedTime } from "../github/output.ts";
 import { formatAgentFailureOutput } from "../github/progress.ts";
 import {
@@ -120,9 +134,9 @@ export interface RunnerChildProcess {
   /** Local process standard error containing NDJSON progress. */
   stderr: ReadableStream<Uint8Array>;
   /** Terminal child status. */
-  status: Promise<Deno.CommandStatus>;
+  status: Promise<{ code: number; success: boolean }>;
   /** Sends a bounded cancellation signal to the child. */
-  kill(signal: Deno.Signal): void;
+  kill(signal: RuntimeSignal): void;
 }
 
 /** Options for running one claimed job. */
@@ -203,15 +217,25 @@ function defaultSpawn(
   env: Record<string, string>,
 ): RunnerChildProcess {
   if (command.length === 0) throw new Error("Runner command is empty.");
-  const child = new Deno.Command(command[0], {
+  const child = new RuntimeCommand(command[0], {
     args: command.slice(1),
     cwd,
-    env: { ...Deno.env.toObject(), ...env },
+    env: { ...getEnvironment(), ...env },
     stdin: "null",
     stdout: "piped",
     stderr: "piped",
   }).spawn();
-  return child;
+  if (child.stdout === null || child.stderr === null) {
+    throw new Error("Runner command output streams were not created.");
+  }
+  const stdout = child.stdout;
+  const stderr = child.stderr;
+  return {
+    stdout,
+    stderr,
+    status: child.status,
+    kill: (signal) => child.kill(signal),
+  };
 }
 
 /**
@@ -261,13 +285,13 @@ export async function buildRunnerDenoiseTaskCommand(
     job.repository,
     stampedAgentFromJob(job),
   );
-  const tmpDir = await Deno.makeTempDir({ prefix: "dn-denoise-task-" });
+  const tmpDir = await makeTempDirectory({ prefix: "dn-denoise-task-" });
   const mdPath = `${tmpDir}/task.md`;
   const markdown = denoiseTaskToMarkdown(job.operation.task_document);
-  await Deno.writeTextFile(mdPath, markdown);
+  await writeTextFile(mdPath, markdown);
   const cleanup = async () => {
     try {
-      await Deno.remove(tmpDir, { recursive: true });
+      await removePath(tmpDir, { recursive: true });
     } catch {
       // Temp directory cleanup is best-effort.
     }
@@ -780,7 +804,7 @@ async function markRunnerLoopAlive(): Promise<void> {
 async function terminateChild(
   child: RunnerChildProcess,
   graceMs: number,
-  onKill?: (signal: Deno.Signal) => void,
+  onKill?: (signal: RuntimeSignal) => void,
 ): Promise<void> {
   try {
     child.kill("SIGTERM");
@@ -813,7 +837,7 @@ async function readPlanArtifact(
 ): Promise<{ path: string; markdown: string } | null> {
   if (!isRepoRelativePlanFile(planPath)) return null;
   try {
-    const markdown = await Deno.readTextFile(`${checkoutPath}/${planPath}`);
+    const markdown = await readTextFile(`${checkoutPath}/${planPath}`);
     if (markdown.trim() === "") return null;
     return { path: planPath, markdown };
   } catch {
@@ -827,9 +851,9 @@ async function findLatestPlanArtifact(
   const plansDir = `${checkoutPath}/plans`;
   try {
     const entries: { name: string; mtime: number }[] = [];
-    for await (const entry of Deno.readDir(plansDir)) {
+    for await (const entry of readDirectory(plansDir)) {
       if (!entry.isFile || !entry.name.endsWith(".plan.md")) continue;
-      const stat = await Deno.stat(`${plansDir}/${entry.name}`);
+      const stat = await statInfo(`${plansDir}/${entry.name}`);
       entries.push({
         name: entry.name,
         mtime: stat.mtime?.getTime() ?? 0,
@@ -885,8 +909,8 @@ async function workspaceSummary(
     const run = async (
       command: string,
       args: string[],
-    ): Promise<Deno.CommandOutput> =>
-      await new Deno.Command(command, {
+    ): Promise<RuntimeCommandOutput> =>
+      await new RuntimeCommand(command, {
         args,
         cwd: workspacePath,
         stdout: "piped",

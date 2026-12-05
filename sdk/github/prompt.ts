@@ -1,7 +1,9 @@
 // Copyright 2026 Chesapeake Computing
 // SPDX-License-Identifier: Apache-2.0
 
-import { isAbsolute, relative, resolve } from "@std/path";
+import { readTextFile, statInfo, writeTextFile } from "../runtime/files.ts";
+import type { RuntimeFileInfo } from "../runtime/files.ts";
+import { isAbsolute, relative, resolve } from "../runtime/path.ts";
 import { resolveDnConfig } from "../config/resolve.ts";
 import type { DnEnsureConfig } from "../config/types.ts";
 
@@ -48,20 +50,20 @@ export async function assembleCombinedPrompt(
   // Read system prompt
   let systemPrompt: string;
   try {
-    systemPrompt = await Deno.readTextFile(systemPromptPath);
+    systemPrompt = await readTextFile(systemPromptPath);
   } catch {
     throw new Error(`System prompt not found at ${systemPromptPath}`);
   }
 
   // Start with system prompt
-  await Deno.writeTextFile(outputPath, systemPrompt);
+  await writeTextFile(outputPath, systemPrompt);
 
   // Append AGENTS.md if it exists
   const agentsMdPath = `${projectRoot}/AGENTS.md`;
   try {
-    await Deno.stat(agentsMdPath);
-    const agentsMd = await Deno.readTextFile(agentsMdPath);
-    await Deno.writeTextFile(
+    await statInfo(agentsMdPath);
+    const agentsMd = await readTextFile(agentsMdPath);
+    await writeTextFile(
       outputPath,
       `\n\n---\n\n# Project Guidelines (AGENTS.md)\n${agentsMd}`,
       { append: true },
@@ -73,9 +75,9 @@ export async function assembleCombinedPrompt(
   // Append deno.json if it exists
   const denoJsonPath = `${projectRoot}/deno.json`;
   try {
-    await Deno.stat(denoJsonPath);
-    const denoJson = await Deno.readTextFile(denoJsonPath);
-    await Deno.writeTextFile(
+    await statInfo(denoJsonPath);
+    const denoJson = await readTextFile(denoJsonPath);
+    await writeTextFile(
       outputPath,
       `\n\n---\n\n# Project Configuration (deno.json)\n${denoJson}`,
       { append: true },
@@ -88,7 +90,7 @@ export async function assembleCombinedPrompt(
 
   // Append existing plan content if provided (for continuation)
   if (existingPlanContent) {
-    await Deno.writeTextFile(
+    await writeTextFile(
       outputPath,
       `\n\n---\n\n# Previous Plan\n\n${existingPlanContent}`,
       { append: true },
@@ -100,7 +102,7 @@ export async function assembleCombinedPrompt(
     existingMeldTargetContent !== undefined &&
     existingMeldTargetContent !== null
   ) {
-    await Deno.writeTextFile(
+    await writeTextFile(
       outputPath,
       `\n\n---\n\n# Previous Target Content\n\n${existingMeldTargetContent}`,
       { append: true },
@@ -110,9 +112,9 @@ export async function assembleCombinedPrompt(
   // Append plan output if provided (for implement phase)
   if (planOutputPath) {
     try {
-      await Deno.stat(planOutputPath);
-      const planOutput = await Deno.readTextFile(planOutputPath);
-      await Deno.writeTextFile(
+      await statInfo(planOutputPath);
+      const planOutput = await readTextFile(planOutputPath);
+      await writeTextFile(
         outputPath,
         `\n\n---\n\n# Plan Phase Output\n${planOutput}`,
         { append: true },
@@ -123,7 +125,7 @@ export async function assembleCombinedPrompt(
   }
 
   if (githubIssueBodyForMeld !== undefined && githubIssueBodyForMeld !== null) {
-    await Deno.writeTextFile(
+    await writeTextFile(
       outputPath,
       `\n\n---\n\n# Current GitHub Issue Body\n${githubIssueBodyForMeld}`,
       { append: true },
@@ -133,8 +135,8 @@ export async function assembleCombinedPrompt(
   // Append issue context (if provided)
   if (issueContextPath) {
     try {
-      const issueContext = await Deno.readTextFile(issueContextPath);
-      await Deno.writeTextFile(
+      const issueContext = await readTextFile(issueContextPath);
+      await writeTextFile(
         outputPath,
         `\n\n---\n\n# Issue Context\n${issueContext}`,
         { append: true },
@@ -149,11 +151,11 @@ export async function assembleCombinedPrompt(
     projectRoot,
   );
   if (includedFiles !== "") {
-    await Deno.writeTextFile(outputPath, includedFiles, { append: true });
+    await writeTextFile(outputPath, includedFiles, { append: true });
   }
 
   if (steeringPrompt !== undefined) {
-    await Deno.writeTextFile(
+    await writeTextFile(
       outputPath,
       `\n\n---\n\n# Steering Prompt\n${steeringPrompt}`,
       { append: true },
@@ -219,7 +221,7 @@ async function appendDelegatedCommandsSection(
   });
   const section = formatDelegatedCommandsPrompt(config.ensure);
   if (section === "") return;
-  await Deno.writeTextFile(outputPath, section, { append: true });
+  await writeTextFile(outputPath, section, { append: true });
 }
 
 function displayContextFilePath(
@@ -259,9 +261,9 @@ export async function readContextFileSections(
   const parts: string[] = [];
   for (const filePath of contextFiles) {
     const absolute = resolve(filePath);
-    let stat: Deno.FileInfo;
+    let stat: RuntimeFileInfo;
     try {
-      stat = await Deno.stat(absolute);
+      stat = await statInfo(absolute);
     } catch {
       throw new Error(`--context-file not found: ${filePath}`);
     }
@@ -270,7 +272,7 @@ export async function readContextFileSections(
     }
     let content: string;
     try {
-      content = await Deno.readTextFile(absolute);
+      content = await readTextFile(absolute);
     } catch (error) {
       throw new Error(
         `--context-file not readable as text: ${filePath}`,

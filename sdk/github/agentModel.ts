@@ -1,6 +1,8 @@
 // Copyright 2026 Chesapeake Computing
 // SPDX-License-Identifier: Apache-2.0
 
+import { readTextFile } from "../runtime/files.ts";
+import { getEnvironmentVariable } from "../runtime/environment.ts";
 import type { AgentHarness, AgentRunOptions } from "./agentHarness.ts";
 import { formatDetail } from "./output.ts";
 
@@ -48,7 +50,7 @@ export async function resolveConfiguredAgentModel(
   useReadonlyConfig = false,
 ): Promise<string | undefined> {
   if (harness === "copilot") {
-    const model = Deno.env.get("COPILOT_MODEL")?.trim();
+    const model = getEnvironmentVariable("COPILOT_MODEL")?.trim();
     return model || undefined;
   }
   if (harness === "opencode") {
@@ -99,7 +101,7 @@ async function readOpenCodeModel(
 
 async function readModelField(path: string): Promise<string | undefined> {
   try {
-    const parsed: unknown = JSON.parse(await Deno.readTextFile(path));
+    const parsed: unknown = JSON.parse(await readTextFile(path));
     if (
       parsed !== null &&
       typeof parsed === "object" &&

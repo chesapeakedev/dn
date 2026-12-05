@@ -1,7 +1,15 @@
 // Copyright 2026 Chesapeake Computing
 // SPDX-License-Identifier: Apache-2.0
 
-import { dirname, fromFileUrl, join } from "@std/path";
+import {
+  isNotFoundError,
+  makeDirectory,
+  readTextFile,
+  removePath,
+  statInfo,
+  writeTextFile,
+} from "../runtime/files.ts";
+import { dirname, fromFileUrl, join } from "../runtime/path.ts";
 import { validateWorkflowAgentSetup } from "./agentConfig.ts";
 
 const WORKFLOW_ROOT = dirname(dirname(dirname(fromFileUrl(import.meta.url))));
@@ -161,7 +169,7 @@ export interface WorkflowValidationResult {
  * Load the canonical workflow manifest shipped with dn.
  */
 export async function loadWorkflowManifest(): Promise<WorkflowManifest> {
-  const content = await Deno.readTextFile(MANIFEST_PATH);
+  const content = await readTextFile(MANIFEST_PATH);
   const parsed = JSON.parse(content) as WorkflowManifest;
   validateWorkflowManifest(parsed);
   return parsed;
@@ -213,7 +221,7 @@ export function validateWorkflowManifest(manifest: WorkflowManifest): void {
 export async function readWorkflowTemplate(
   template: WorkflowTemplateManifestEntry,
 ): Promise<string> {
-  return await Deno.readTextFile(resolveTemplatePath(template));
+  return await readTextFile(resolveTemplatePath(template));
 }
 
 /**
@@ -258,13 +266,13 @@ export async function removeRetiredTodoLoopWorkflow(
 ): Promise<"missing" | "removed"> {
   const workflowPath = join(repoRoot, RETIRED_TODO_LOOP_WORKFLOW_REL_PATH);
   try {
-    await Deno.stat(workflowPath);
+    await statInfo(workflowPath);
   } catch (error) {
-    if (error instanceof Deno.errors.NotFound) return "missing";
+    if (isNotFoundError(error)) return "missing";
     throw error;
   }
   if (options.dryRun !== true) {
-    await Deno.remove(workflowPath);
+    await removePath(workflowPath);
   }
   return "removed";
 }
@@ -291,8 +299,8 @@ export async function installWorkflowTemplates(
 
     const content = await readWorkflowTemplate(template);
     if (options.dryRun !== true) {
-      await Deno.mkdir(dirname(status.install_path), { recursive: true });
-      await Deno.writeTextFile(status.install_path, content);
+      await makeDirectory(dirname(status.install_path), { recursive: true });
+      await writeTextFile(status.install_path, content);
     }
 
     results.push({
@@ -354,7 +362,7 @@ export async function validateWorkflowInstallation(
       });
     }
 
-    const content = await Deno.readTextFile(status.install_path);
+    const content = await readTextFile(status.install_path);
     for (
       const [permission, level] of Object.entries(status.template.permissions)
     ) {
@@ -395,7 +403,7 @@ async function getWorkflowTemplateStatus(
   const installPath = join(repoRoot, template.install_path);
 
   try {
-    const installed = await Deno.readTextFile(installPath);
+    const installed = await readTextFile(installPath);
     const installedChecksum = await computeSha256(installed);
     return {
       template,
@@ -405,7 +413,7 @@ async function getWorkflowTemplateStatus(
       install_path: installPath,
     };
   } catch (error) {
-    if (error instanceof Deno.errors.NotFound) {
+    if (isNotFoundError(error)) {
       return {
         template,
         status: "missing",

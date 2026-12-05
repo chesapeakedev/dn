@@ -1,7 +1,8 @@
 // Copyright 2026 Chesapeake Computing
 // SPDX-License-Identifier: Apache-2.0
 
-import { $ } from "$dax";
+import { realPath, statInfo } from "../runtime/files.ts";
+import { $ } from "@david/dax";
 import { runAgentCommand } from "./agentExecution.ts";
 import type { OpenCodeResult } from "./opencode.ts";
 import {
@@ -76,11 +77,11 @@ export async function runCursorAgent(
   // Resolve prompt path to absolute so the agent can read it regardless of cwd
   let absolutePromptPath: string;
   try {
-    const stat = await Deno.stat(combinedPromptPath);
+    const stat = await statInfo(combinedPromptPath);
     if (!stat.isFile) {
       throw new Error(`Not a file: ${combinedPromptPath}`);
     }
-    absolutePromptPath = await Deno.realPath(combinedPromptPath);
+    absolutePromptPath = await realPath(combinedPromptPath);
   } catch (error) {
     throw new Error(
       `Combined prompt file not found or not accessible: ${combinedPromptPath}. ${

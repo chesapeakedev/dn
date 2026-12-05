@@ -1,6 +1,14 @@
 // Copyright 2026 Chesapeake Computing
 // SPDX-License-Identifier: Apache-2.0
 
+import {
+  isNotFoundError,
+  readDirectory,
+  readTextFile,
+  renamePath,
+  statInfo,
+  writeTextFile,
+} from "../runtime/files.ts";
 import { validateDenoiseTaskDocument } from "../runner/types.ts";
 import {
   nativeTaskRef,
@@ -18,20 +26,20 @@ import {
 
 async function legacyTasksDirExists(): Promise<boolean> {
   try {
-    const stat = await Deno.stat(getLegacyTasksDir());
+    const stat = await statInfo(getLegacyTasksDir());
     return stat.isDirectory;
   } catch (error) {
-    if (error instanceof Deno.errors.NotFound) return false;
+    if (isNotFoundError(error)) return false;
     throw error;
   }
 }
 
 async function migratedMarkerExists(): Promise<boolean> {
   try {
-    await Deno.stat(getLegacyTasksMigratedDir());
+    await statInfo(getLegacyTasksMigratedDir());
     return true;
   } catch (error) {
-    if (error instanceof Deno.errors.NotFound) return false;
+    if (isNotFoundError(error)) return false;
     throw error;
   }
 }
@@ -48,10 +56,10 @@ export async function migrateLegacyJsonTaskDirIfNeeded(): Promise<void> {
     const dir = getLegacyTasksDir();
     let file: TaskListFile;
     try {
-      const content = await Deno.readTextFile(getTaskListPath());
+      const content = await readTextFile(getTaskListPath());
       file = parseTaskListFile(content);
     } catch (error) {
-      if (error instanceof Deno.errors.NotFound) {
+      if (isNotFoundError(error)) {
         file = { meta: {}, items: [], nativeTasks: {} };
       } else {
         throw error;
@@ -59,11 +67,11 @@ export async function migrateLegacyJsonTaskDirIfNeeded(): Promise<void> {
     }
 
     const existingRefs = new Set(file.items.map((i) => i.ref));
-    for await (const entry of Deno.readDir(dir)) {
+    for await (const entry of readDirectory(dir)) {
       if (!entry.isFile || !entry.name.endsWith(".json")) continue;
       if (entry.name === ".lock") continue;
       try {
-        const raw = await Deno.readTextFile(`${dir}/${entry.name}`);
+        const raw = await readTextFile(`${dir}/${entry.name}`);
         const doc = validateDenoiseTaskDocument(JSON.parse(raw));
         file.nativeTasks[doc.id] = doc;
         const ref = nativeTaskRef(doc.id);
@@ -81,11 +89,11 @@ export async function migrateLegacyJsonTaskDirIfNeeded(): Promise<void> {
     }
 
     await ensureDnHome();
-    await Deno.writeTextFile(
+    await writeTextFile(
       getTaskListPath(),
       serializeTaskListFile(file),
       { create: true },
     );
-    await Deno.rename(dir, getLegacyTasksMigratedDir());
+    await renamePath(dir, getLegacyTasksMigratedDir());
   });
 }

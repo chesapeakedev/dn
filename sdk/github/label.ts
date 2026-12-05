@@ -1,7 +1,7 @@
 // Copyright 2026 Chesapeake Computing
 // SPDX-License-Identifier: Apache-2.0
 
-import { $ } from "$dax";
+import { $ } from "@david/dax";
 import { githubGraphqlUrl } from "./endpoints.ts";
 import { resolveGitHubToken } from "./token.ts";
 

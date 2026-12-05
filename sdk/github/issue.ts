@@ -1,6 +1,8 @@
 // Copyright 2026 Chesapeake Computing
 // SPDX-License-Identifier: Apache-2.0
 
+import { readTextFile, writeTextFile } from "../runtime/files.ts";
+import { getEnvironment } from "../runtime/environment.ts";
 import {
   fetchIssueFromUrl as fetchIssueFromUrlGql,
   getCurrentRepoFromRemote,
@@ -149,7 +151,7 @@ export function summarizeIssueForDisplay(
 
 /** True when kickstart should omit planning owner/repo from logs and prompts. */
 export function isIssueHiddenInLogs(
-  env: Record<string, string | undefined> = Deno.env.toObject(),
+  env: Record<string, string | undefined> = getEnvironment(),
 ): boolean {
   return env.DN_ISSUE_HIDDEN === "1";
 }
@@ -259,7 +261,7 @@ export async function parseIssueFromFile(
   filePath: string,
 ): Promise<IssueData | null> {
   try {
-    const content = await Deno.readTextFile(filePath);
+    const content = await readTextFile(filePath);
     const match = content.match(/^# Issue #(\d+): (.+)$/m);
     if (match) {
       return {
@@ -289,7 +291,7 @@ export async function parseTitleFromContextFile(
   filePath: string,
 ): Promise<string | null> {
   try {
-    const content = await Deno.readTextFile(filePath);
+    const content = await readTextFile(filePath);
     return parseTitleFromContextMarkdown(content);
   } catch {
     return null;
@@ -337,7 +339,7 @@ export async function writeIssueContext(
     issueData.relationships.duplicateOf,
   );
 
-  await Deno.writeTextFile(filePath, content);
+  await writeTextFile(filePath, content);
 }
 
 function formatSingleRelationship(

@@ -5,8 +5,9 @@
 //
 // references
 // https://docs.github.com/en/graphql/guides/forming-calls-with-graphql
-import { $ } from "$dax";
-import { ObsidianClient } from "@chesapeake/obsidian-gql";
+import { getEnvironmentVariable } from "../runtime/environment.ts";
+import { $ } from "@david/dax";
+import { GitHubGraphQLClient } from "./graphqlClient.ts";
 import type { Commit, Issue } from "./types.ts";
 import type {
   IssueData,
@@ -20,21 +21,20 @@ import { githubGraphqlUrl } from "./endpoints.ts";
 /**
  * Create a GitHub GraphQL client with authentication headers.
  */
-function createGithubClient(token: string): ObsidianClient {
-  return new ObsidianClient({
+function createGithubClient(token: string): GitHubGraphQLClient {
+  return new GitHubGraphQLClient({
     endpoint: githubGraphqlUrl(),
     headers: {
       Authorization: `Bearer ${token}`,
       "User-Agent": "dn-github-graphql",
     },
-    useCache: false, // Always fetch fresh data for GitHub API
   });
 }
 
 /**
  * Get a GitHub GraphQL client using the central token resolver (env → gh → cached).
  */
-export async function getClient(): Promise<ObsidianClient> {
+export async function getClient(): Promise<GitHubGraphQLClient> {
   const token = await resolveGitHubToken();
   return createGithubClient(token);
 }
@@ -735,7 +735,7 @@ export async function getCurrentRepoFromRemote(): Promise<{
   repo: string;
 }> {
   // Check GITHUB_REPOSITORY env var first (GitHub Actions)
-  const githubRepo = Deno.env.get("GITHUB_REPOSITORY");
+  const githubRepo = getEnvironmentVariable("GITHUB_REPOSITORY");
   if (githubRepo) {
     const parts = githubRepo.split("/");
     if (parts.length === 2 && parts[0] && parts[1]) {

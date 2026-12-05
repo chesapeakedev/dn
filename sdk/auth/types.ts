@@ -103,6 +103,32 @@ export interface UserInfo {
  */
 export type OAuthProvider = "github" | "google";
 
+/** Valid key segment for the portable key/value store contract. */
+export type KeyValueKeyPart = string | number | bigint | boolean | Uint8Array;
+
+/** A key accepted by the portable key/value store contract. */
+export type KeyValueKey = readonly KeyValueKeyPart[];
+
+/** Stored key and value returned by a portable key/value store. */
+export interface KeyValueEntry<T> {
+  key: KeyValueKey;
+  value: T | null;
+  versionstamp: string | null;
+}
+
+/**
+ * Minimal storage contract used by the auth SDK.
+ *
+ * Deno KV implements this interface; Node and Bun applications can provide
+ * adapters backed by their preferred database.
+ */
+export interface KeyValueStore {
+  get<T>(key: KeyValueKey): Promise<KeyValueEntry<T>>;
+  set<T>(key: KeyValueKey, value: T): Promise<unknown>;
+  delete(key: KeyValueKey): Promise<void>;
+  list<T>(selector: { prefix: KeyValueKey }): AsyncIterable<KeyValueEntry<T>>;
+}
+
 /**
  * Chat message data for chat functionality
  *

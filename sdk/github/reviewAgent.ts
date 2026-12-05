@@ -1,6 +1,11 @@
 // Copyright 2026 Chesapeake Computing
 // SPDX-License-Identifier: Apache-2.0
 
+import {
+  makeTempDirectory,
+  removePath,
+  writeTextFile,
+} from "../runtime/files.ts";
 import { readIncludedSystemPrompt } from "../../kickstart/includedPrompt.ts";
 import type { AgentSelection } from "./agentHarness.ts";
 import {
@@ -133,9 +138,9 @@ export async function runReviewAgentConclusions(
   const evidence = formatReviewEvidenceForAgent(data);
   const combined = `${systemPrompt}\n\n---\n\n${evidence}`;
 
-  const tmpDir = await Deno.makeTempDir({ prefix: "dn-review-" });
+  const tmpDir = await makeTempDirectory({ prefix: "dn-review-" });
   const promptPath = `${tmpDir}/review.prompt.md`;
-  await Deno.writeTextFile(promptPath, combined);
+  await writeTextFile(promptPath, combined);
 
   const selection = agent ?? resolveAgentHarnessFromFlagsAndEnv();
   const run = getRunAgent(selection.harness, toAgentRunOptions(selection));
@@ -150,6 +155,6 @@ export async function runReviewAgentConclusions(
     }
     return parseAgentConclusions(extractJsonObject(result.stdout));
   } finally {
-    await Deno.remove(tmpDir, { recursive: true }).catch(() => {});
+    await removePath(tmpDir, { recursive: true }).catch(() => {});
   }
 }

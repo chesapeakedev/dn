@@ -1,6 +1,7 @@
 // Copyright 2026 Chesapeake Computing
 // SPDX-License-Identifier: Apache-2.0
 
+import { readTextFile, readTextFileSync } from "../runtime/files.ts";
 import { fetchDenoiseTaskRefFromParsed } from "../denoise/fetchTaskRef.ts";
 import { isDenoiseTaskUrl, parseDenoiseTaskUrl } from "../denoise/taskUrl.ts";
 import { fetchIssueFromUrl } from "../github/issue.ts";
@@ -31,7 +32,7 @@ function tryDenoiseTaskJson(source: string): string | null {
   }
   try {
     const parsed = validateDenoiseTaskDocument(
-      JSON.parse(Deno.readTextFileSync(trimmed)),
+      JSON.parse(readTextFileSync(trimmed)),
     );
     return denoiseTaskToMarkdown(parsed);
   } catch {
@@ -78,5 +79,5 @@ export async function resolveSource(source: string): Promise<string> {
   }
   const denoise = tryDenoiseTaskJson(trimmed);
   if (denoise !== null) return denoise;
-  return await Deno.readTextFile(trimmed);
+  return await readTextFile(trimmed);
 }

@@ -6,6 +6,9 @@
  * See https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps#device-flow
  */
 
+import { makeDirectory, writeTextFile } from "../runtime/files.ts";
+import { RuntimeCommand } from "../runtime/command.ts";
+import { getHostPlatform } from "../runtime/platform.ts";
 import { getCachedTokenPath, getDnConfigDir } from "./token.ts";
 import { githubServerUrl } from "./endpoints.ts";
 
@@ -49,13 +52,13 @@ interface TokenResponseError {
  * Open the default browser to the given URL.
  */
 async function openBrowser(url: string): Promise<void> {
-  const os = Deno.build.os;
+  const os = getHostPlatform();
   const cmd = os === "darwin"
     ? ["open", url]
     : os === "windows"
     ? ["cmd", "/c", "start", "", url]
     : ["xdg-open", url];
-  await new Deno.Command(cmd[0], {
+  await new RuntimeCommand(cmd[0], {
     args: cmd.slice(1),
     stdin: "null",
     stdout: "null",
@@ -157,7 +160,7 @@ async function pollForToken(
  */
 async function ensureConfigDir(): Promise<void> {
   const dir = getDnConfigDir();
-  await Deno.mkdir(dir, { recursive: true, mode: 0o700 });
+  await makeDirectory(dir, { recursive: true, mode: 0o700 });
 }
 
 /**
@@ -166,7 +169,7 @@ async function ensureConfigDir(): Promise<void> {
 export async function writeCachedToken(token: string): Promise<void> {
   await ensureConfigDir();
   const path = getCachedTokenPath();
-  await Deno.writeTextFile(path, token, { mode: 0o600 });
+  await writeTextFile(path, token, { mode: 0o600 });
 }
 
 /**

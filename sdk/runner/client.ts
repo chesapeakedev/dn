@@ -4,7 +4,6 @@
 import type {
   RunnerCapabilities,
   RunnerCredentialRotation,
-  RunnerProtocolVersion,
   RunnerDenoiseTaskRequest,
   RunnerHeartbeat,
   RunnerHeartbeatResponse,
@@ -19,6 +18,7 @@ import type {
   RunnerPairingRequest,
   RunnerPairingStatus,
   RunnerProgressEvent,
+  RunnerProtocolVersion,
   RunnerStatusResponse,
 } from "./types.ts";
 

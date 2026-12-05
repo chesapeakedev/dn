@@ -1,6 +1,10 @@
 // Copyright 2026 Chesapeake Computing
 // SPDX-License-Identifier: Apache-2.0
 
+import {
+  getEnvironment,
+  getEnvironmentVariable,
+} from "../runtime/environment.ts";
 import { isUnattended } from "./output.ts";
 
 /** Versions supported by the kickstart progress-event contract. */
@@ -160,7 +164,7 @@ export async function streamAgentOutput(
   options: AgentStreamOptions,
 ): Promise<string> {
   const verbose = options.verbose ??
-    Deno.env.get("DN_PROGRESS_VERBOSE") === "1";
+    getEnvironmentVariable("DN_PROGRESS_VERBOSE") === "1";
   const decoder = new TextDecoder();
   let output = "";
   let pendingLine = "";
@@ -274,7 +278,7 @@ export class HttpReporter extends SequencedReporter {
  * `DN_PROGRESS` mode are set. HTTP mode additionally requires a URL and token.
  */
 export function createProgressReporter(
-  env: Record<string, string | undefined> = Deno.env.toObject(),
+  env: Record<string, string | undefined> = getEnvironment(),
 ): ProgressReporter {
   const invocationId = env.DN_DISPATCH_ID?.trim();
   if (!invocationId) return new NullReporter();
@@ -301,7 +305,7 @@ export function createProgressReporter(
  */
 export async function uploadPlanArtifact(
   input: { planPath: string; markdown: string },
-  env: Record<string, string | undefined> = Deno.env.toObject(),
+  env: Record<string, string | undefined> = getEnvironment(),
   fetchFn: typeof fetch = fetch,
 ): Promise<void> {
   const invocationId = env.DN_DISPATCH_ID?.trim();

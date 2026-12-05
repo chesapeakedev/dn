@@ -2,17 +2,18 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { handleKvOperation } from "./kv.ts";
+import type { KeyValueStore } from "./types.ts";
 
 /**
  * Handles all /api/chat routes managing chat CRUD & server sent events (SSE)
  *
  * @param req - the request object
- * @param kv - Deno.Kv store for chat messages
+ * @param kv - key/value store for chat messages
  * @returns a response object
  */
 export async function chatHandler(
   req: Request,
-  kv: Deno.Kv,
+  kv: KeyValueStore,
 ): Promise<Response> {
   const url = new URL(req.url);
   const id = url.pathname.split("/").pop();
@@ -28,11 +29,17 @@ export async function chatHandler(
     const stream = new ReadableStream({
       async start(controller) {
         try {
-          const watcher = kv.watch([watchKey]);
-
-          for await (const [entry] of watcher) {
+          let lastValue: string | undefined;
+          while (true) {
             try {
-              if (entry?.value) {
+              const entry = await kv.get(watchKey);
+              if (entry.value !== null) {
+                const value = JSON.stringify(entry.value);
+                if (value === lastValue) {
+                  await new Promise((resolve) => setTimeout(resolve, 500));
+                  continue;
+                }
+                lastValue = value;
                 const data = JSON.stringify({ value: entry.value });
                 const encoder = new TextEncoder();
                 controller.enqueue(encoder.encode(`data: ${data}\n\n`));
@@ -45,6 +52,7 @@ export async function chatHandler(
               );
               break;
             }
+            await new Promise((resolve) => setTimeout(resolve, 500));
           }
         } catch (error) {
           console.error(`Watch error for ${chatId}:`, error);

@@ -1,13 +1,14 @@
 // Copyright 2026 Chesapeake Computing
 // SPDX-License-Identifier: Apache-2.0
 
+import { getEnvironmentVariable } from "../runtime/environment.ts";
 import { isUnattended } from "./output.ts";
 
 /**
  * True when unattended mode accepts automatic yes/no via `--yes` or `DN_YES=1`.
  */
 export function dnAutoApproved(autoYesCli: boolean): boolean {
-  return autoYesCli || Deno.env.get("DN_YES") === "1";
+  return autoYesCli || getEnvironmentVariable("DN_YES") === "1";
 }
 
 /**

@@ -5,6 +5,13 @@
  * Generate a compact ## Test Plan and upsert it onto a GitHub issue.
  */
 
+import {
+  makeTempDirectory,
+  readTextFile,
+  removePath,
+  writeTextFile,
+} from "../runtime/files.ts";
+import { getEnvironmentVariable } from "../runtime/environment.ts";
 import { assembleCombinedPrompt } from "../github/prompt.ts";
 import {
   fetchIssueFromUrl,
@@ -118,15 +125,15 @@ async function generateTestPlanSection(options: {
   } = options;
 
   const outputPath = `${tmpDir}/testplan-section.md`;
-  const fakeOutput = Deno.env.get("DN_TESTPLAN_FAKE_OUTPUT");
+  const fakeOutput = getEnvironmentVariable("DN_TESTPLAN_FAKE_OUTPUT");
   if (fakeOutput !== undefined) {
-    await Deno.writeTextFile(outputPath, fakeOutput);
+    await writeTextFile(outputPath, fakeOutput);
     return normalizeTestPlanSection(fakeOutput);
   }
 
   const promptContent = await readIncludedTestPlanPrompt(workspaceRoot);
   const runtimePromptPath = `${tmpDir}/system.prompt.testplan.md`;
-  await Deno.writeTextFile(
+  await writeTextFile(
     runtimePromptPath,
     `${promptContent.trimEnd()}\n\n## Output File\n\nWrite only the generated \`## Test Plan\` section to:\n\n\`${outputPath}\`\n\n## Source\n\n${sourceLabel}\n`,
   );
@@ -170,7 +177,7 @@ async function generateTestPlanSection(options: {
   }
 
   try {
-    return normalizeTestPlanSection(await Deno.readTextFile(outputPath));
+    return normalizeTestPlanSection(await readTextFile(outputPath));
   } catch (error) {
     if (result.stdout.trim() !== "") {
       return normalizeTestPlanSection(result.stdout);
@@ -206,7 +213,7 @@ export async function runIssueTestPlan(
     }
   }
 
-  const tmpDir = await Deno.makeTempDir({ prefix: "dn-testplan-" });
+  const tmpDir = await makeTempDirectory({ prefix: "dn-testplan-" });
   try {
     const issueContextPath = `${tmpDir}/issue-context.md`;
     await writeIssueContext(issue, issueContextPath);
@@ -235,7 +242,7 @@ export async function runIssueTestPlan(
     return { section, issueUrl, updated: true };
   } finally {
     try {
-      await Deno.remove(tmpDir, { recursive: true });
+      await removePath(tmpDir, { recursive: true });
     } catch {
       // Best-effort cleanup.
     }

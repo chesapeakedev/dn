@@ -1,6 +1,8 @@
 // Copyright 2026 Chesapeake Computing
 // SPDX-License-Identifier: Apache-2.0
 
+import { isNotFoundError, readDirectory, statInfo } from "../runtime/files.ts";
+import { getEnvironmentVariable } from "../runtime/environment.ts";
 import { resolveRfcRef } from "../rfc/complete.ts";
 import type { Rfc } from "../rfc/types.ts";
 import type { RfcRepoOptions } from "../rfc/state.ts";
@@ -40,7 +42,7 @@ export async function discoverPlanFile(
     return explicitPath;
   }
 
-  const fromEnv = Deno.env.get("PLAN");
+  const fromEnv = getEnvironmentVariable("PLAN");
   if (fromEnv) {
     return fromEnv;
   }
@@ -48,20 +50,20 @@ export async function discoverPlanFile(
   const candidates: { path: string; mtime: number }[] = [];
 
   try {
-    for await (const entry of Deno.readDir("plans")) {
+    for await (const entry of readDirectory("plans")) {
       if (!entry.isFile) continue;
       if (!entry.name.endsWith(".plan.md")) continue;
       if (entry.name.includes(".test.")) continue;
 
       const path = `plans/${entry.name}`;
-      const stat = await Deno.stat(path);
+      const stat = await statInfo(path);
       candidates.push({
         path,
         mtime: stat.mtime?.getTime() ?? 0,
       });
     }
   } catch (error) {
-    if (!(error instanceof Deno.errors.NotFound)) {
+    if (!(isNotFoundError(error))) {
       throw error;
     }
   }
@@ -101,10 +103,10 @@ export async function discoverTestPlanFile(
 
   for (const path of candidates) {
     try {
-      await Deno.stat(path);
+      await statInfo(path);
       return path;
     } catch (error) {
-      if (!(error instanceof Deno.errors.NotFound)) {
+      if (!(isNotFoundError(error))) {
         throw error;
       }
     }

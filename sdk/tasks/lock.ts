@@ -1,6 +1,7 @@
 // Copyright 2026 Chesapeake Computing
 // SPDX-License-Identifier: Apache-2.0
 
+import { removePath, statInfo, writeTextFile } from "../runtime/files.ts";
 import { ensureDnHome, getTaskListLockPath } from "./paths.ts";
 
 const LOCK_STALE_MS = 30_000;
@@ -13,7 +14,7 @@ export async function withTaskListLock<T>(
 ): Promise<T> {
   await ensureDnHome();
   const lockPath = getTaskListLockPath();
-  const stat = await Deno.stat(lockPath).catch(() => null);
+  const stat = await statInfo(lockPath).catch(() => null);
   if (stat) {
     const mtime = stat.mtime?.getTime();
     const age = mtime != null ? Date.now() - mtime : 0;
@@ -23,12 +24,12 @@ export async function withTaskListLock<T>(
       );
     }
   }
-  await Deno.writeTextFile(lockPath, String(Date.now()), {
+  await writeTextFile(lockPath, String(Date.now()), {
     create: true,
   });
   try {
     return await fn();
   } finally {
-    await Deno.remove(lockPath).catch(() => {});
+    await removePath(lockPath).catch(() => {});
   }
 }

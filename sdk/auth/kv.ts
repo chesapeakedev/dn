@@ -1,17 +1,17 @@
 // Copyright 2026 Chesapeake Computing
 // SPDX-License-Identifier: Apache-2.0
 
-/**
- * KV helper utilities for simplifying Deno KV operations in route handlers
- */
+import type { KeyValueKey, KeyValueStore } from "./types.ts";
+
+/** Portable key/value helper utilities for route handlers. */
 
 /**
  * Useful in route handlers to simplify kv operations
  */
 export async function handleKvOperation<T>(
-  kv: Deno.Kv,
+  kv: KeyValueStore,
   operation: "get" | "set" | "delete",
-  key: string[],
+  key: KeyValueKey,
   value?: T,
 ): Promise<Response> {
   try {

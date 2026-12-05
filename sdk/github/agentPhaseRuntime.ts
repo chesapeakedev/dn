@@ -1,6 +1,7 @@
 // Copyright 2026 Chesapeake Computing
 // SPDX-License-Identifier: Apache-2.0
 
+import { getEnvironmentVariable } from "../runtime/environment.ts";
 import {
   agentPhaseTimeoutWarningMs,
   resolveAgentPhaseTimeoutMs,
@@ -27,7 +28,7 @@ export function resolveHarnessPhaseTimeoutMs(
   phase: "plan" | "implement",
   harnessEnvName: string,
 ): number {
-  const raw = Deno.env.get(harnessEnvName)?.trim();
+  const raw = getEnvironmentVariable(harnessEnvName)?.trim();
   const harnessTimeoutMs = raw ? parseInt(raw, 10) : undefined;
   return resolveAgentPhaseTimeoutMs(phase, {
     harnessTimeoutMs: Number.isFinite(harnessTimeoutMs) && harnessTimeoutMs! > 0

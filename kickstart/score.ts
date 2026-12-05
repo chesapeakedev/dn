@@ -6,6 +6,12 @@
  * Output: sorted list with Fibonacci scores (1, 2, 3, 5, 8); disqualified items excluded.
  */
 
+import {
+  makeTempDirectory,
+  readTextFile,
+  removePath,
+  writeTextFile,
+} from "../sdk/runtime/files.ts";
 import type {
   AgentHarness,
   AgentSelection,
@@ -89,7 +95,7 @@ async function readScoreSystemPrompt(workspaceRoot: string): Promise<string> {
   try {
     if (typeof import.meta.dirname !== "undefined") {
       try {
-        return await Deno.readTextFile(
+        return await readTextFile(
           import.meta.dirname + `/${filename}`,
         );
       } catch {
@@ -101,13 +107,13 @@ async function readScoreSystemPrompt(workspaceRoot: string): Promise<string> {
   }
 
   try {
-    return await Deno.readTextFile(`${BINARY_DIR}/${filename}`);
+    return await readTextFile(`${BINARY_DIR}/${filename}`);
   } catch {
     // fall through
   }
 
   try {
-    return await Deno.readTextFile(`${workspaceRoot}/${filename}`);
+    return await readTextFile(`${workspaceRoot}/${filename}`);
   } catch {
     throw new Error(
       `Scoring system prompt not found: ${filename}. Run from dn repo or recompile with --include.`,
@@ -160,9 +166,9 @@ export async function runScoring(
   }
   const combined = systemPrompt + "\n\n---\n\n" + lines.join("\n");
 
-  const tmpDir = await Deno.makeTempDir({ prefix: "dn-score-" });
+  const tmpDir = await makeTempDirectory({ prefix: "dn-score-" });
   const promptPath = `${tmpDir}/score.prompt.md`;
-  await Deno.writeTextFile(promptPath, combined);
+  await writeTextFile(promptPath, combined);
 
   const selection = typeof agent === "string" ? { harness: agent } : agent ??
     resolveAgentHarnessFromFlagsAndEnv();
@@ -177,7 +183,7 @@ export async function runScoring(
     true,
   );
 
-  await Deno.remove(tmpDir, { recursive: true }).catch(() => {});
+  await removePath(tmpDir, { recursive: true }).catch(() => {});
 
   if (result.code !== 0) {
     throw new Error(

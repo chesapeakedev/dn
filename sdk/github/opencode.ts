@@ -1,7 +1,14 @@
 // Copyright 2026 Chesapeake Computing
 // SPDX-License-Identifier: Apache-2.0
 
-import { $ } from "$dax";
+import {
+  copyFile,
+  readTextFile,
+  removePath,
+  statInfo,
+  writeTextFile,
+} from "../runtime/files.ts";
+import { $ } from "@david/dax";
 import { runAgentCommand } from "./agentExecution.ts";
 import {
   formatElapsedTime,
@@ -91,7 +98,7 @@ export async function ensureOpenCodePhaseConfig(
   let config: Record<string, unknown>;
   let changed = false;
   try {
-    const parsed: unknown = JSON.parse(await Deno.readTextFile(configPath));
+    const parsed: unknown = JSON.parse(await readTextFile(configPath));
     if (!isRecord(parsed)) throw new Error("config is not an object");
     config = parsed;
   } catch {
@@ -122,7 +129,7 @@ export async function ensureOpenCodePhaseConfig(
   }
 
   if (changed && !checkOnly) {
-    await Deno.writeTextFile(
+    await writeTextFile(
       configPath,
       JSON.stringify(config, null, 2) + "\n",
     );
@@ -153,7 +160,7 @@ export async function augmentOpenCodePlanEditPermission(
 
   let parsed: Record<string, unknown>;
   try {
-    const txt = await Deno.readTextFile(planConfigPath);
+    const txt = await readTextFile(planConfigPath);
     parsed = JSON.parse(txt);
   } catch {
     parsed = {};
@@ -189,7 +196,7 @@ export async function augmentOpenCodePlanEditPermission(
   permissionRecord.bash = bashSection;
   permissionRecord.external_directory ??= "allow";
 
-  await Deno.writeTextFile(
+  await writeTextFile(
     planConfigPath,
     JSON.stringify(parsed, null, 2) + "\n",
   );
@@ -301,14 +308,14 @@ export async function runOpenCode(
   try {
     // Check if opencode.json exists (might be from previous run or user setup)
     try {
-      await Deno.stat(configPath);
+      await statInfo(configPath);
       // Backup original config if it exists
-      await Deno.copyFile(configPath, backupConfigPath);
+      await copyFile(configPath, backupConfigPath);
     } catch {
       // No original config, that's fine - we'll create one from source
     }
     // Copy phase-specific config to opencode.json
-    await Deno.copyFile(sourceConfigPath, configPath);
+    await copyFile(sourceConfigPath, configPath);
     configSwapped = true;
   } catch (error) {
     throw new Error(
@@ -414,12 +421,12 @@ export async function runOpenCode(
       try {
         // Restore from backup if it exists (original opencode.json)
         try {
-          await Deno.stat(backupConfigPath);
-          await Deno.copyFile(backupConfigPath, configPath);
-          await Deno.remove(backupConfigPath);
+          await statInfo(backupConfigPath);
+          await copyFile(backupConfigPath, configPath);
+          await removePath(backupConfigPath);
         } catch {
           // No backup existed, remove the swapped config (it was created from source)
-          await Deno.remove(configPath);
+          await removePath(configPath);
         }
       } catch (error) {
         console.error(

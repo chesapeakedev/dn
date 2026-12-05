@@ -5,6 +5,7 @@
  * Native Denoise task documents embedded in ~/.dn/todo.md (Void task-sync).
  */
 
+import { writeTextFile } from "../runtime/files.ts";
 import {
   type DenoiseTaskDocument,
   validateDenoiseTaskDocument,
@@ -103,7 +104,7 @@ export async function upsertNativeTask(
     }
     upsertNativeInFile(file, task);
     await ensureDnHome();
-    await Deno.writeTextFile(
+    await writeTextFile(
       getTaskListPath(),
       serializeTaskListFile(file),
       { create: true },
@@ -126,7 +127,7 @@ export async function deleteNativeTask(taskId: string): Promise<boolean> {
     file.items = file.items.filter((i) => i.ref !== ref);
     const changed = hadDoc || file.items.length !== before;
     if (changed) {
-      await Deno.writeTextFile(
+      await writeTextFile(
         getTaskListPath(),
         serializeTaskListFile(file),
         { create: true },

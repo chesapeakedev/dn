@@ -1,7 +1,9 @@
 // Copyright 2026 Chesapeake Computing
 // SPDX-License-Identifier: Apache-2.0
 
-import { $ } from "$dax";
+import { realPath, statInfo } from "../runtime/files.ts";
+import { getEnvironmentVariable } from "../runtime/environment.ts";
+import { $ } from "@david/dax";
 import { runAgentCommand } from "./agentExecution.ts";
 import type { OpenCodeResult } from "./opencode.ts";
 import {
@@ -40,7 +42,7 @@ const CLAUDE_PERMISSION_MODES = new Set([
  * @throws Error if the env value is not a known mode
  */
 export function resolveClaudePermissionModeFromEnv(): string {
-  const raw = Deno.env.get("CLAUDE_PERMISSION_MODE")?.trim();
+  const raw = getEnvironmentVariable("CLAUDE_PERMISSION_MODE")?.trim();
   if (raw === undefined || raw === "") {
     return "acceptEdits";
   }
@@ -65,12 +67,12 @@ export function buildClaudeExecArgs(
   promptInstruction: string,
   options?: AgentRunOptions,
 ): string[] {
-  const allowedTools = Deno.env.get("CLAUDE_ALLOWED_TOOLS")?.trim() ||
+  const allowedTools = getEnvironmentVariable("CLAUDE_ALLOWED_TOOLS")?.trim() ||
     DEFAULT_ALLOWED_TOOLS;
   const permissionMode = resolveClaudePermissionModeFromEnv();
   const dangerouslySkipPermissions =
-    Deno.env.get("CLAUDE_DANGEROUSLY_SKIP_PERMISSIONS") === "1";
-  const useBare = Deno.env.get("CLAUDE_CODE_BARE") === "1";
+    getEnvironmentVariable("CLAUDE_DANGEROUSLY_SKIP_PERMISSIONS") === "1";
+  const useBare = getEnvironmentVariable("CLAUDE_CODE_BARE") === "1";
   const args = [
     ...(useBare ? ["--bare"] : []),
     "-p",
@@ -140,11 +142,11 @@ export async function runClaudeAgent(
 
   let absolutePromptPath: string;
   try {
-    const stat = await Deno.stat(combinedPromptPath);
+    const stat = await statInfo(combinedPromptPath);
     if (!stat.isFile) {
       throw new Error(`Not a file: ${combinedPromptPath}`);
     }
-    absolutePromptPath = await Deno.realPath(combinedPromptPath);
+    absolutePromptPath = await realPath(combinedPromptPath);
   } catch (error) {
     throw new Error(
       `Combined prompt file not found or not accessible: ${combinedPromptPath}. ${

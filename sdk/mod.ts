@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /**
- * @chesapeake/dn - Unified SDK for the dn monorepo
+ * @chesapeake/dn - Cross-runtime SDK for dn workflows
  *
  * This package combines authentication utilities, GitHub/VCS utilities,
  * archive utilities, and meld utilities into a single SDK.
@@ -21,6 +21,10 @@ export type {
   GitHubCallbackResult,
   GitHubOAuthConfig,
   GoogleOAuthConfig,
+  KeyValueEntry,
+  KeyValueKey,
+  KeyValueKeyPart,
+  KeyValueStore,
   OAuthProvider,
   OAuthState,
   Session,
@@ -127,6 +131,7 @@ import {
   handleGetUser as _handleGetUser,
   handleLogout as _handleLogout,
 } from "./auth/user.ts";
+import type { KeyValueStore } from "./auth/types.ts";
 
 /**
  * Auth handler providing stable OAuth and session-backed endpoints.
@@ -136,7 +141,7 @@ import {
  */
 export class AuthHandler {
   constructor(
-    private kv: Deno.Kv,
+    private kv: KeyValueStore,
     private config: _AuthConfig,
   ) {}
 
@@ -267,7 +272,7 @@ export class AuthHandler {
  * Create an auth handler instance
  */
 export function createAuthHandler(
-  kv: Deno.Kv,
+  kv: KeyValueStore,
   config: _AuthConfig,
 ): AuthHandler {
   return new AuthHandler(kv, config);
@@ -555,6 +560,7 @@ export type {
 
 export { deduplicateBlocks } from "./meld/deduplicate.ts";
 export { ensureAcceptanceCriteriaSection } from "./meld/acceptance.ts";
+export { handleEnsure } from "./ensure.ts";
 export type { MeldMode } from "./meld/acceptance.ts";
 export { mergeMarkdown } from "./meld/merge.ts";
 export { normalizeMarkdown } from "./meld/normalize.ts";

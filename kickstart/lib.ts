@@ -8,6 +8,18 @@
  * It extracts core functionality from orchestrator.ts into separate, composable functions.
  */
 
+import {
+  isNotFoundError,
+  makeDirectory,
+  makeTempDirectory,
+  readTextFile,
+  removePath,
+  writeTextFile,
+} from "../sdk/runtime/files.ts";
+import {
+  getEnvironmentVariable,
+  getWorkingDirectory,
+} from "../sdk/runtime/environment.ts";
 import type { IssueData } from "../sdk/github/issue.ts";
 import {
   fetchIssueFromUrl,
@@ -426,7 +438,8 @@ export interface LoopPhaseResult {
  * Get workspace root (where opencode runs)
  */
 function getWorkspaceRoot(config: KickstartConfig): string {
-  return config.workspaceRoot || Deno.env.get("WORKSPACE_ROOT") || Deno.cwd();
+  return config.workspaceRoot || getEnvironmentVariable("WORKSPACE_ROOT") ||
+    getWorkingDirectory();
 }
 
 /**
@@ -453,7 +466,7 @@ async function readIncludedPrompt(
     // Try included file first (works in compiled binary with --include flag)
     if (typeof import.meta.dirname !== "undefined") {
       try {
-        return await Deno.readTextFile(
+        return await readTextFile(
           import.meta.dirname + `/${filename}`,
         );
       } catch {
@@ -467,10 +480,10 @@ async function readIncludedPrompt(
   // Fallback to file system (development mode)
   // Try binary directory first
   try {
-    return await Deno.readTextFile(`${BINARY_DIR}/${filename}`);
+    return await readTextFile(`${BINARY_DIR}/${filename}`);
   } catch {
     // Final fallback: try workspace root
-    return await Deno.readTextFile(`${workspaceRoot}/${filename}`);
+    return await readTextFile(`${workspaceRoot}/${filename}`);
   }
 }
 
@@ -480,7 +493,7 @@ async function readIncludedPrompt(
 async function ensurePlansDirectory(workspaceRoot: string): Promise<void> {
   const plansDir = `${workspaceRoot}/plans`;
   try {
-    await Deno.mkdir(plansDir, { recursive: true });
+    await makeDirectory(plansDir, { recursive: true });
   } catch {
     // Directory already exists or creation failed - continue anyway
   }
@@ -520,10 +533,10 @@ function resolvePlanFilePath(
  */
 async function readExistingPlan(planPath: string): Promise<string | null> {
   try {
-    const content = await Deno.readTextFile(planPath);
+    const content = await readTextFile(planPath);
     return content;
   } catch (error) {
-    if (error instanceof Deno.errors.NotFound) {
+    if (isNotFoundError(error)) {
       return null;
     }
     throw error;
@@ -558,7 +571,7 @@ function promptContinueOrNewPlan(planPath: string): boolean {
  */
 async function checkPlanFile(planFilePath: string): Promise<boolean> {
   try {
-    const content = await Deno.readTextFile(planFilePath);
+    const content = await readTextFile(planFilePath);
 
     if (!content || content.trim().length === 0) {
       throw new Error(
@@ -608,7 +621,7 @@ async function checkPlanFile(planFilePath: string): Promise<boolean> {
 
     return true;
   } catch (error) {
-    if (error instanceof Deno.errors.NotFound) {
+    if (isNotFoundError(error)) {
       throw new Error(
         `Plan file not found at ${planFilePath}. Plan phase must create a plan file with all required sections.`,
       );
@@ -641,7 +654,7 @@ export async function extractPlanSummary(
   planFilePath: string,
 ): Promise<PlanSummary | null> {
   try {
-    const content = await Deno.readTextFile(planFilePath);
+    const content = await readTextFile(planFilePath);
 
     // Extract H1 title
     const titleMatch = content.match(/^#\s+(.+)$/m);
@@ -703,7 +716,7 @@ export async function extractPlanSummary(
       completionStatus: { completed, total: acceptanceCriteria.length },
     };
   } catch (error) {
-    if (error instanceof Deno.errors.NotFound) {
+    if (isNotFoundError(error)) {
       return null;
     }
     throw error;
@@ -758,10 +771,10 @@ export async function checkAcceptanceCriteriaCompletion(
   incomplete: string[];
 }> {
   try {
-    const content = await Deno.readTextFile(planFilePath);
+    const content = await readTextFile(planFilePath);
     return completionStatusFromPlanContent(content);
   } catch (error) {
-    if (error instanceof Deno.errors.NotFound) {
+    if (isNotFoundError(error)) {
       return {
         complete: false,
         total: 0,
@@ -830,7 +843,7 @@ export async function runMeldPhase(
         if (config.publish !== "none") {
           console.log(
             formatWarning(
-              Deno.env.get("DN_ISSUE_HIDDEN") === "1"
+              getEnvironmentVariable("DN_ISSUE_HIDDEN") === "1"
                 ? `Cross-repository AWP: #${issueData.number} from a hidden repo; commits and pull request land in ${currentRepo.owner}/${currentRepo.repo}.`
                 : `Cross-repository AWP: issue stays on ${issueData.owner}/${issueData.repo}; commits and pull request land in ${currentRepo.owner}/${currentRepo.repo}.`,
             ),
@@ -838,7 +851,7 @@ export async function runMeldPhase(
         } else {
           console.log(
             formatWarning(
-              Deno.env.get("DN_ISSUE_HIDDEN") === "1"
+              getEnvironmentVariable("DN_ISSUE_HIDDEN") === "1"
                 ? `Cross-repository operation: Implementing #${issueData.number} from a hidden repo in workspace ${currentRepo.owner}/${currentRepo.repo}`
                 : `Cross-repository operation: Implementing issue from ${issueData.owner}/${issueData.repo} in workspace ${currentRepo.owner}/${currentRepo.repo}`,
             ),
@@ -1000,7 +1013,7 @@ export async function runMeldPhase(
     }
 
     if (isGithubOutput) {
-      await Deno.writeTextFile(outputAbsolute, "");
+      await writeTextFile(outputAbsolute, "");
     }
 
     const shouldAugmentTarget = stagingRelGithub !== null ||
@@ -1073,7 +1086,7 @@ export async function runMeldPhase(
 
       const sanitizedName = promptFilename.replace(/[^\w.-]+/g, "_");
       systemPromptTmp = `${tmpDir}/runtime.${sanitizedName}`;
-      await Deno.writeTextFile(systemPromptTmp, promptContent);
+      await writeTextFile(systemPromptTmp, promptContent);
     } catch (error) {
       throw new Error(
         `System prompt (${promptFilename}) missing. ${
@@ -1117,7 +1130,7 @@ export async function runMeldPhase(
       }),
     );
 
-    await Deno.writeTextFile(planOutputPath, planResult.stdout);
+    await writeTextFile(planOutputPath, planResult.stdout);
 
     if (planResult.code !== 0) {
       console.error("\n=== Plan Phase STDERR ===");
@@ -1136,7 +1149,7 @@ export async function runMeldPhase(
       stagingRelGithub && parsedTarget.kind === "github-issue"
     ) {
       const draftedBody = (await reviewTextInEditor({
-        content: await Deno.readTextFile(outputAbsolute),
+        content: await readTextFile(outputAbsolute),
         path: outputAbsolute,
       })).trim();
       assertNonEmptyGithubBody(parsedTarget.kind, draftedBody);
@@ -1153,7 +1166,7 @@ export async function runMeldPhase(
       );
       publishedUrl = updateRes.url;
       try {
-        await Deno.remove(outputAbsolute);
+        await removePath(outputAbsolute);
       } catch {
         // best-effort cleanup
       }
@@ -1161,7 +1174,7 @@ export async function runMeldPhase(
       stagingRelGithub && parsedTarget.kind === "github-comment"
     ) {
       const commentBody = (await reviewTextInEditor({
-        content: await Deno.readTextFile(outputAbsolute),
+        content: await readTextFile(outputAbsolute),
         path: outputAbsolute,
       })).trim();
       assertNonEmptyGithubBody(parsedTarget.kind, commentBody);
@@ -1178,7 +1191,7 @@ export async function runMeldPhase(
       );
       publishedUrl = commentResult.url;
       try {
-        await Deno.remove(outputAbsolute);
+        await removePath(outputAbsolute);
       } catch {
         // non-fatal
       }
@@ -1314,7 +1327,7 @@ export async function runLoopPhase(
       }
 
       implementSystemPromptPathFinal = `${tmpDir}/system.prompt.implement.md`;
-      await Deno.writeTextFile(implementSystemPromptPathFinal, promptContent);
+      await writeTextFile(implementSystemPromptPathFinal, promptContent);
     } catch (error) {
       throw new Error(
         `Implement system prompt not found. Error: ${
@@ -1586,7 +1599,7 @@ export async function runLoopPhase(
         // Delete plan file when all criteria are complete (AWP mode only)
         if (config.publish !== "none") {
           try {
-            await Deno.remove(planFilePath);
+            await removePath(planFilePath);
             console.log(
               formatSuccess(
                 `Plan file deleted: ${planRelativePath}`,
@@ -1859,7 +1872,7 @@ function _generateContinuationPrompt(
     prompt += `- **Issue**: #${issueData.number}\n`;
     prompt += `- **Title**: ${issueData.title}\n`;
     if (issueData.owner && issueData.repo) {
-      if (Deno.env.get("DN_ISSUE_HIDDEN") === "1") {
+      if (getEnvironmentVariable("DN_ISSUE_HIDDEN") === "1") {
         prompt += `- **Issue**: #${issueData.number} from a hidden repo\n`;
       } else {
         prompt +=
@@ -1966,7 +1979,7 @@ async function readPrepSystemPrompt(workspaceRoot: string): Promise<string> {
     // Try included file first (works in compiled binary with --include flag)
     if (typeof import.meta.dirname !== "undefined") {
       try {
-        return await Deno.readTextFile(
+        return await readTextFile(
           import.meta.dirname + `/${filename}`,
         );
       } catch {
@@ -1980,11 +1993,11 @@ async function readPrepSystemPrompt(workspaceRoot: string): Promise<string> {
   // Fallback to file system (development mode)
   // Try binary directory first
   try {
-    return await Deno.readTextFile(`${PREP_PROMPT_DIR}/${filename}`);
+    return await readTextFile(`${PREP_PROMPT_DIR}/${filename}`);
   } catch {
     // Try workspace root dn/kickstart directory
     try {
-      return await Deno.readTextFile(
+      return await readTextFile(
         `${workspaceRoot}/dn/kickstart/${filename}`,
       );
     } catch {
@@ -2087,7 +2100,7 @@ export async function fillEmptyIssueSections(
     );
 
     // Create temp directory for this run
-    const tmpDir = await Deno.makeTempDir({ prefix: "geo-prep-" });
+    const tmpDir = await makeTempDirectory({ prefix: "geo-prep-" });
     const combinedPromptPath = `${tmpDir}/combined_prompt_prep.txt`;
     const issueContextPath = `${tmpDir}/issue-context.md`;
 
@@ -2134,12 +2147,12 @@ export async function fillEmptyIssueSections(
         issueContext += "\n```\n";
       }
 
-      await Deno.writeTextFile(issueContextPath, issueContext);
+      await writeTextFile(issueContextPath, issueContext);
 
       // Load and prepare system prompt
       const systemPrompt = await readPrepSystemPrompt(workspaceRoot);
       const systemPromptPath = `${tmpDir}/system.prompt.prep.md`;
-      await Deno.writeTextFile(systemPromptPath, systemPrompt);
+      await writeTextFile(systemPromptPath, systemPrompt);
 
       // Assemble combined prompt
       await assembleCombinedPrompt(
@@ -2323,7 +2336,7 @@ export async function fillEmptyIssueSections(
     } finally {
       // Clean up temp directory
       try {
-        await Deno.remove(tmpDir, { recursive: true });
+        await removePath(tmpDir, { recursive: true });
       } catch {
         // Ignore cleanup errors
       }
@@ -2462,7 +2475,7 @@ function isMilestonePrepFixture(
 async function getMilestoneForPrep(
   milestoneInput: string,
 ): Promise<{ milestone: Milestone; owner: string; repo: string }> {
-  const fixture = Deno.env.get(MILESTONE_PREP_FIXTURE_ENV);
+  const fixture = getEnvironmentVariable(MILESTONE_PREP_FIXTURE_ENV);
   if (fixture === undefined) {
     return await getMilestoneFromInput(milestoneInput);
   }
@@ -2528,12 +2541,12 @@ export async function generateMilestoneDescription(
       ),
     );
 
-    const tmpDir = await Deno.makeTempDir({ prefix: "geo-prep-milestone-" });
+    const tmpDir = await makeTempDirectory({ prefix: "geo-prep-milestone-" });
     const combinedPromptPath = `${tmpDir}/combined_prompt_prep_milestone.txt`;
     const milestoneContextPath = `${tmpDir}/milestone-context.md`;
 
     try {
-      await Deno.writeTextFile(
+      await writeTextFile(
         milestoneContextPath,
         formatMilestoneIssueContext(milestone, owner, repo),
       );
@@ -2542,7 +2555,7 @@ export async function generateMilestoneDescription(
         normalizedWorkspaceRoot,
       );
       const systemPromptPath = `${tmpDir}/system.prompt.prep.milestone.md`;
-      await Deno.writeTextFile(systemPromptPath, systemPrompt);
+      await writeTextFile(systemPromptPath, systemPrompt);
 
       await assembleCombinedPrompt(
         combinedPromptPath,
@@ -2557,7 +2570,7 @@ export async function generateMilestoneDescription(
         contextFiles,
       );
 
-      const fakeOutput = Deno.env.get(MILESTONE_PREP_FAKE_OUTPUT_ENV);
+      const fakeOutput = getEnvironmentVariable(MILESTONE_PREP_FAKE_OUTPUT_ENV);
       const result = fakeOutput === undefined
         ? await runAgentPhaseInSandbox(
           "plan",
@@ -2616,7 +2629,7 @@ export async function generateMilestoneDescription(
         ].join("\n"),
       );
 
-      await Deno.writeTextFile(descriptionFilePath, artifact);
+      await writeTextFile(descriptionFilePath, artifact);
       console.log(
         formatSuccess(`Milestone description written: ${descriptionFilePath}`),
       );
@@ -2628,7 +2641,7 @@ export async function generateMilestoneDescription(
       };
     } finally {
       try {
-        await Deno.remove(tmpDir, { recursive: true });
+        await removePath(tmpDir, { recursive: true });
       } catch {
         // Ignore cleanup errors
       }

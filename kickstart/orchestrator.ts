@@ -1,6 +1,17 @@
 // Copyright 2026 Chesapeake Computing
 // SPDX-License-Identifier: Apache-2.0
 
+import {
+  isNotFoundError,
+  makeDirectory,
+  readTextFile,
+  removePath,
+  writeTextFile,
+} from "../sdk/runtime/files.ts";
+import {
+  getEnvironmentVariable,
+  getWorkingDirectory,
+} from "../sdk/runtime/environment.ts";
 import type { IssueData } from "../sdk/github/issue.ts";
 import {
   fetchIssueFromUrl,
@@ -91,7 +102,7 @@ import {
   mergeTestsOnlySteering,
   shouldOfferTestsOnlyContinuation,
 } from "./testsOnlyContinuation.ts";
-import { $ } from "$dax";
+import { $ } from "@david/dax";
 import {
   kickstartEnsureLintFailureMessage,
   runKickstartEnsureLint,
@@ -112,7 +123,7 @@ function getBinaryDir(): string {
  * Get workspace root (where opencode runs)
  */
 function getWorkspaceRoot(): string {
-  return Deno.env.get("WORKSPACE_ROOT") || Deno.cwd();
+  return getEnvironmentVariable("WORKSPACE_ROOT") || getWorkingDirectory();
 }
 
 const BINARY_DIR = getBinaryDir();
@@ -130,7 +141,7 @@ async function readIncludedPrompt(filename: string): Promise<string> {
     // Check if import.meta.dirname is available (Deno 2.1+)
     if (typeof import.meta.dirname !== "undefined") {
       try {
-        return await Deno.readTextFile(
+        return await readTextFile(
           import.meta.dirname + `/${filename}`,
         );
       } catch {
@@ -144,10 +155,10 @@ async function readIncludedPrompt(filename: string): Promise<string> {
   // Fallback to file system (development mode)
   // Try binary directory first
   try {
-    return await Deno.readTextFile(`${BINARY_DIR}/${filename}`);
+    return await readTextFile(`${BINARY_DIR}/${filename}`);
   } catch {
     // Final fallback: try workspace root
-    return await Deno.readTextFile(`${WORKSPACE_ROOT}/${filename}`);
+    return await readTextFile(`${WORKSPACE_ROOT}/${filename}`);
   }
 }
 
@@ -212,7 +223,7 @@ export interface OrchestratorResult {
 async function ensurePlansDirectory(workspaceRoot: string): Promise<void> {
   const plansDir = `${workspaceRoot}/plans`;
   try {
-    await Deno.mkdir(plansDir, { recursive: true });
+    await makeDirectory(plansDir, { recursive: true });
   } catch {
     // Directory already exists or creation failed - continue anyway
   }
@@ -266,10 +277,10 @@ function promptContinueOrNewPlan(planPath: string): boolean {
  */
 async function readExistingPlan(planPath: string): Promise<string | null> {
   try {
-    const content = await Deno.readTextFile(planPath);
+    const content = await readTextFile(planPath);
     return content;
   } catch (error) {
-    if (error instanceof Deno.errors.NotFound) {
+    if (isNotFoundError(error)) {
       return null;
     }
     throw error;
@@ -333,7 +344,7 @@ function missingPlanSections(content: string): string[] {
 
 async function checkPlanFile(planFilePath: string): Promise<boolean> {
   try {
-    const content = await Deno.readTextFile(planFilePath);
+    const content = await readTextFile(planFilePath);
 
     if (!content || content.trim().length === 0) {
       throw new Error(
@@ -362,7 +373,7 @@ async function checkPlanFile(planFilePath: string): Promise<boolean> {
 
     return true;
   } catch (error) {
-    if (error instanceof Deno.errors.NotFound) {
+    if (isNotFoundError(error)) {
       throw new Error(
         `Plan file not found at ${planFilePath}. Plan phase must create a plan file with all required sections.`,
       );
@@ -404,7 +415,7 @@ function _generateContinuationPrompt(
     prompt += `- **Issue**: #${issueData.number}\n`;
     prompt += `- **Title**: ${issueData.title}\n`;
     if (issueData.owner && issueData.repo) {
-      if (Deno.env.get("DN_ISSUE_HIDDEN") === "1") {
+      if (getEnvironmentVariable("DN_ISSUE_HIDDEN") === "1") {
         prompt += `- **Issue**: #${issueData.number} from a hidden repo\n`;
       } else {
         prompt +=
@@ -477,8 +488,8 @@ async function _mergePlanFiles(
 ): Promise<boolean> {
   try {
     // Read both files
-    const planContent = await Deno.readTextFile(planFilePath);
-    const continuationContent = await Deno.readTextFile(continuationFilePath);
+    const planContent = await readTextFile(planFilePath);
+    const continuationContent = await readTextFile(continuationFilePath);
 
     // Load merge system prompt
     let mergeSystemPromptPath: string;
@@ -502,7 +513,7 @@ async function _mergePlanFiles(
 
       // Write to temp file for assembleCombinedPrompt
       mergeSystemPromptPath = `${tmpDir}/system.prompt.merge.md`;
-      await Deno.writeTextFile(mergeSystemPromptPath, promptContent);
+      await writeTextFile(mergeSystemPromptPath, promptContent);
     } catch (error) {
       console.warn(
         `⚠️  Merge system prompt not found. Error: ${
@@ -516,13 +527,13 @@ async function _mergePlanFiles(
     const combinedPromptMergePath = `${tmpDir}/combined_prompt_merge.txt`;
 
     // Assemble merge prompt manually (we need to include both plan files)
-    let mergePrompt = await Deno.readTextFile(mergeSystemPromptPath);
+    let mergePrompt = await readTextFile(mergeSystemPromptPath);
     mergePrompt += "\n\n---\n\n# Original Plan File\n\n";
     mergePrompt += planContent;
     mergePrompt += "\n\n---\n\n# Continuation Plan File\n\n";
     mergePrompt += continuationContent;
 
-    await Deno.writeTextFile(combinedPromptMergePath, mergePrompt);
+    await writeTextFile(combinedPromptMergePath, mergePrompt);
 
     // Run opencode merge phase (using implement config for write permissions)
     console.log(formatInfo("Merging plan files..."));
@@ -560,7 +571,7 @@ async function _mergePlanFiles(
 
       // Delete the continuation file since it's been merged
       try {
-        await Deno.remove(continuationFilePath);
+        await removePath(continuationFilePath);
         console.log(
           formatSuccess(
             `Deleted continuation file: ${
@@ -633,7 +644,7 @@ async function _openCursorWithPrompt(
     );
 
     // Save the prompt to the continuation file
-    await Deno.writeTextFile(continuationFilePath, prompt);
+    await writeTextFile(continuationFilePath, prompt);
 
     // Try to open Cursor (this may not work on all systems, so we'll make it best-effort)
     try {
@@ -803,7 +814,7 @@ export async function runOrchestrator(
       contextTitleForPlanName ?? "";
     const bodyForAdequacy = issueHintForPlanName?.body ??
       (issueContextPathFinal
-        ? await Deno.readTextFile(issueContextPathFinal).catch(() => "")
+        ? await readTextFile(issueContextPathFinal).catch(() => "")
         : "");
     if (existingPlan && !isUnattended() && !publishesChanges) {
       continueExistingPlan = promptContinueOrNewPlan(planFilePath);
@@ -819,13 +830,13 @@ export async function runOrchestrator(
       skipPlanReason = "explicit_skip";
       existingPlanContent = existingPlan ??
         (issueContextPathFinal
-          ? await Deno.readTextFile(issueContextPathFinal).catch(() => "")
+          ? await readTextFile(issueContextPathFinal).catch(() => "")
           : "");
     } else if (planDecision.reason !== "plan_required") {
       skipPlanReason = planDecision.reason;
       existingPlanContent = planDecision.planContent;
       if (planDecision.reason === "issue_adequate") {
-        await Deno.writeTextFile(planFilePath, planDecision.planContent ?? "");
+        await writeTextFile(planFilePath, planDecision.planContent ?? "");
         console.log(
           formatDetail(
             `Issue looks implement-ready (score ${planDecision.adequacy.score}; ${
@@ -854,10 +865,10 @@ export async function runOrchestrator(
             : "Skipping plan phase (--skip-plan)",
         ),
       );
-      await Deno.writeTextFile(
+      await writeTextFile(
         planOutputPath,
         existingPlanContent ??
-          (await Deno.readTextFile(planFilePath).catch(() => "")),
+          (await readTextFile(planFilePath).catch(() => "")),
       );
       if (skipPlanReason !== "explicit_skip") {
         await checkPlanFile(planFilePath);
@@ -923,7 +934,7 @@ export async function runOrchestrator(
 
         // Write to temp file for assembleCombinedPrompt
         planSystemPromptPathFinal = `${tmpDir}/system.prompt.plan.md`;
-        await Deno.writeTextFile(planSystemPromptPathFinal, promptContent);
+        await writeTextFile(planSystemPromptPathFinal, promptContent);
       } catch (error) {
         throw new Error(
           `Plan system prompt not found. Error: ${
@@ -961,9 +972,9 @@ export async function runOrchestrator(
       );
 
       // Save plan output
-      await Deno.writeTextFile(planOutputPath, planResult.stdout);
-      await Deno.writeTextFile(planStdoutPath, planResult.stdout);
-      await Deno.writeTextFile(planStderrPath, planResult.stderr);
+      await writeTextFile(planOutputPath, planResult.stdout);
+      await writeTextFile(planStdoutPath, planResult.stdout);
+      await writeTextFile(planStderrPath, planResult.stderr);
 
       if (planResult.code !== 0) {
         console.error("\n=== Plan Phase STDERR ===");
@@ -997,7 +1008,7 @@ export async function runOrchestrator(
     }
 
     if (config.planOnly) {
-      const markdown = await Deno.readTextFile(planFilePath).catch(() => "");
+      const markdown = await readTextFile(planFilePath).catch(() => "");
       const relativePath = toRepoRelativePlanPath(
         normalizedWorkspaceRoot,
         planFilePath,
@@ -1020,7 +1031,7 @@ export async function runOrchestrator(
         ),
       );
       if (!saveCtx) {
-        await Deno.remove(tmpDir, { recursive: true }).catch(() => undefined);
+        await removePath(tmpDir, { recursive: true }).catch(() => undefined);
       }
       await report("invocation.succeeded", "Plan phase ready for review");
       return {
@@ -1078,7 +1089,7 @@ export async function runOrchestrator(
 
       // If successful, write to temp file for assembleCombinedPrompt
       implementSystemPromptPathFinal = `${tmpDir}/system.prompt.implement.md`;
-      await Deno.writeTextFile(implementSystemPromptPathFinal, promptContent);
+      await writeTextFile(implementSystemPromptPathFinal, promptContent);
     } catch (error) {
       throw new Error(
         `Implement system prompt not found. Error: ${
@@ -1118,8 +1129,8 @@ export async function runOrchestrator(
     );
 
     // Save implement output
-    await Deno.writeTextFile(implementStdoutPath, implementResult.stdout);
-    await Deno.writeTextFile(implementStderrPath, implementResult.stderr);
+    await writeTextFile(implementStdoutPath, implementResult.stdout);
+    await writeTextFile(implementStderrPath, implementResult.stderr);
 
     if (implementResult.code !== 0) {
       console.error("\n=== Implement Phase STDERR ===");
@@ -1221,11 +1232,11 @@ export async function runOrchestrator(
         planFilePath,
       );
       acceptanceReport = acceptanceCriteriaReportFromPlanContent(
-        await Deno.readTextFile(planFilePath),
+        await readTextFile(planFilePath),
         planRelativePath,
       );
-      await Deno.mkdir(`${WORKSPACE_ROOT}/.dn`, { recursive: true });
-      await Deno.writeTextFile(
+      await makeDirectory(`${WORKSPACE_ROOT}/.dn`, { recursive: true });
+      await writeTextFile(
         `${WORKSPACE_ROOT}/.dn/acceptance-report.json`,
         JSON.stringify(acceptanceReport, null, 2) + "\n",
       );
@@ -1280,11 +1291,11 @@ export async function runOrchestrator(
             thinking: config.agentThinking,
           }),
         );
-        await Deno.writeTextFile(
+        await writeTextFile(
           implementStdoutPath,
           continuationResult.stdout,
         );
-        await Deno.writeTextFile(
+        await writeTextFile(
           implementStderrPath,
           continuationResult.stderr,
         );
@@ -1408,7 +1419,7 @@ export async function runOrchestrator(
           // Delete plan file when all criteria are complete (publish mode only)
           if (publishesChanges) {
             try {
-              await Deno.remove(planFilePath);
+              await removePath(planFilePath);
               console.log(
                 formatSuccess(
                   `Plan file deleted: ${
@@ -1536,7 +1547,7 @@ export async function runOrchestrator(
         ),
       );
       if (!saveCtx) {
-        await Deno.remove(tmpDir, { recursive: true });
+        await removePath(tmpDir, { recursive: true });
       }
       await report("step.completed", "Validated changes", { step: 7 });
       await report("invocation.succeeded", "Kickstart invocation succeeded");
@@ -1558,7 +1569,7 @@ export async function runOrchestrator(
         await cleanupBranch(gitContext);
       }
       if (!saveCtx) {
-        await Deno.remove(tmpDir, { recursive: true });
+        await removePath(tmpDir, { recursive: true });
       }
       await report("step.completed", "Validated changes", { step: 7 });
       await report("invocation.succeeded", "Kickstart invocation succeeded");
@@ -1668,7 +1679,7 @@ export async function runOrchestrator(
 
     // Cleanup temp directory
     if (!saveCtx) {
-      await Deno.remove(tmpDir, { recursive: true });
+      await removePath(tmpDir, { recursive: true });
     }
     await report("invocation.succeeded", "Kickstart invocation succeeded");
     return {

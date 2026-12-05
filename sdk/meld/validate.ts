@@ -1,6 +1,7 @@
 // Copyright 2026 Chesapeake Computing
 // SPDX-License-Identifier: Apache-2.0
 
+import { isNotFoundError, readTextFile } from "../runtime/files.ts";
 import type { MeldTargetKind } from "./target.ts";
 
 /** Maximum markdown file size validated after agent-run (approx. 2 MiB). */
@@ -24,9 +25,9 @@ export async function checkMeldMarkdownOutput(
 ): Promise<void> {
   let content: string;
   try {
-    content = await Deno.readTextFile(outputPathAbsolute);
+    content = await readTextFile(outputPathAbsolute);
   } catch (e) {
-    if (e instanceof Deno.errors.NotFound) {
+    if (isNotFoundError(e)) {
       throw new Error(
         `Meld output file was not created at ${outputPathAbsolute}`,
       );

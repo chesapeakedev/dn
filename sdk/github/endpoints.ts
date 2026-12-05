@@ -1,12 +1,13 @@
+import { getEnvironmentVariable } from "../runtime/environment.ts";
 const DEFAULT_SERVER_URL = "https://github.com";
 const DEFAULT_API_URL = "https://api.github.com";
 
 function normalizedBase(name: string, fallback: string): string {
-  const value = (Deno.env.get(name) ?? fallback).replace(/\/+$/, "");
+  const value = (getEnvironmentVariable(name) ?? fallback).replace(/\/+$/, "");
   const url = new URL(value);
   if (
     url.protocol !== "https:" &&
-    Deno.env.get("GITHUB_ALLOW_INSECURE_HTTP") !== "1"
+    getEnvironmentVariable("GITHUB_ALLOW_INSECURE_HTTP") !== "1"
   ) {
     throw new Error(
       `${name} must use HTTPS unless GITHUB_ALLOW_INSECURE_HTTP=1`,

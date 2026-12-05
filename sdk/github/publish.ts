@@ -1,6 +1,8 @@
 // Copyright 2026 Chesapeake Computing
 // SPDX-License-Identifier: Apache-2.0
 
+import { writeTextFile } from "../runtime/files.ts";
+import { getEnvironmentVariable } from "../runtime/environment.ts";
 import { isCI } from "./output.ts";
 
 /** How kickstart/init stack persist changes to the remote repository. */
@@ -124,7 +126,7 @@ export function assertPublishAllowedInCi(mode: PublishMode): void {
 export async function writeGithubActionVcsOutputs(
   result: PublishResult,
 ): Promise<void> {
-  const path = Deno.env.get("GITHUB_OUTPUT");
+  const path = getEnvironmentVariable("GITHUB_OUTPUT");
   if (!path) return;
 
   const lines = [
@@ -135,5 +137,5 @@ export async function writeGithubActionVcsOutputs(
   if (result.prUrl) {
     lines.push(`pr_url=${result.prUrl}`);
   }
-  await Deno.writeTextFile(path, lines.join("\n") + "\n", { append: true });
+  await writeTextFile(path, lines.join("\n") + "\n", { append: true });
 }

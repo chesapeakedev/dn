@@ -1,3 +1,4 @@
+import { isNotFoundError, readTextFile } from "../sdk/runtime/files.ts";
 // Copyright 2026 Chesapeake Computing
 // SPDX-License-Identifier: Apache-2.0
 
@@ -63,9 +64,9 @@ export function validateResearchReportContent(content: string): string[] {
 export async function checkResearchReport(reportPath: string): Promise<void> {
   let content: string;
   try {
-    content = await Deno.readTextFile(reportPath);
+    content = await readTextFile(reportPath);
   } catch (error) {
-    if (error instanceof Deno.errors.NotFound) {
+    if (isNotFoundError(error)) {
       throw new Error(
         `Research report not found at ${reportPath}. The research agent must write the staging file.`,
       );

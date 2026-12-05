@@ -1,7 +1,7 @@
 // Copyright 2026 Chesapeake Computing
 // SPDX-License-Identifier: Apache-2.0
 
-import type { Session, User, UserInfo } from "./types.ts";
+import type { KeyValueStore, Session, User, UserInfo } from "./types.ts";
 import { getSessionFromCookie } from "./session.ts";
 // BaseUser type - inline definition to avoid cross-package dependency
 interface BaseUser {
@@ -17,7 +17,7 @@ interface BaseUser {
  * Copied from todo/src/app/user.ts exactly
  */
 export async function createOrGetUser(
-  kv: Deno.Kv,
+  kv: KeyValueStore,
   provider: "github" | "google",
   providerId: string,
   avatar_url: string,
@@ -81,7 +81,7 @@ export async function createOrGetUser(
  */
 export async function getUserIdFromRequest(
   req: Request,
-  kv: Deno.Kv,
+  kv: KeyValueStore,
 ): Promise<string | null> {
   const cookie = req.headers.get("cookie");
   if (!cookie) return null;
@@ -129,7 +129,7 @@ function userToBaseUser(user: User): BaseUser {
  */
 export async function handleUserSearch(
   req: Request,
-  kv: Deno.Kv,
+  kv: KeyValueStore,
 ): Promise<Response> {
   if (req.method !== "GET") {
     return new Response("Method not allowed", { status: 405 });
@@ -208,7 +208,7 @@ export async function handleUserSearch(
  */
 export async function handleFriends(
   req: Request,
-  kv: Deno.Kv,
+  kv: KeyValueStore,
 ): Promise<Response> {
   const userId = await getUserIdFromRequest(req, kv);
   if (!userId) {
@@ -729,7 +729,7 @@ export async function handleFriends(
  */
 export async function handleGetUserById(
   req: Request,
-  kv: Deno.Kv,
+  kv: KeyValueStore,
   userId: string,
 ): Promise<Response> {
   if (req.method !== "GET") {
@@ -773,7 +773,7 @@ export async function handleGetUserById(
  */
 export async function userHandler(
   req: Request,
-  kv: Deno.Kv,
+  kv: KeyValueStore,
 ): Promise<Response> {
   const url = new URL(req.url);
   const pathname = url.pathname;
@@ -805,7 +805,7 @@ export async function userHandler(
  */
 export async function handleGetUser(
   req: Request,
-  kv: Deno.Kv,
+  kv: KeyValueStore,
 ): Promise<Response> {
   const cookie = req.headers.get("cookie");
   const session = await getSessionFromCookie(cookie, kv);
@@ -835,7 +835,7 @@ export async function handleGetUser(
  */
 export async function handleLogout(
   req: Request,
-  kv: Deno.Kv,
+  kv: KeyValueStore,
 ): Promise<Response> {
   const cookie = req.headers.get("cookie");
   const sessionId = cookie

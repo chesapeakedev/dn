@@ -1,6 +1,15 @@
 // Copyright 2026 Chesapeake Computing
 // SPDX-License-Identifier: Apache-2.0
 
+import {
+  getEnvironmentVariable,
+  setEnvironmentVariable,
+} from "../runtime/environment.ts";
+import {
+  isStandardOutputTerminal,
+  writeStandardOutputSync,
+} from "../runtime/terminal.ts";
+
 /**
  * Output formatting utilities for terminal operations.
  * Provides TTY detection, CI/unattended detection, color policy, spinners, and time formatting.
@@ -23,18 +32,17 @@ let agentTraceOverride: boolean | null = null;
  * @returns true if running in CI, false otherwise
  */
 export function isCI(): boolean {
-  const env = Deno.env;
   return (
-    env.get("CI") === "true" ||
-    env.get("CI") === "1" ||
-    env.get("GITHUB_ACTIONS") === "true" ||
-    env.get("GITLAB_CI") === "true" ||
-    env.get("CIRCLECI") === "true" ||
-    env.get("TRAVIS") === "true" ||
-    env.get("JENKINS_URL") !== undefined ||
-    env.get("BUILDKITE") === "true" ||
-    env.get("TEAMCITY_VERSION") !== undefined ||
-    env.get("SYSTEM_TEAMFOUNDATIONCOLLECTIONURI") !== undefined
+    getEnvironmentVariable("CI") === "true" ||
+    getEnvironmentVariable("CI") === "1" ||
+    getEnvironmentVariable("GITHUB_ACTIONS") === "true" ||
+    getEnvironmentVariable("GITLAB_CI") === "true" ||
+    getEnvironmentVariable("CIRCLECI") === "true" ||
+    getEnvironmentVariable("TRAVIS") === "true" ||
+    getEnvironmentVariable("JENKINS_URL") !== undefined ||
+    getEnvironmentVariable("BUILDKITE") === "true" ||
+    getEnvironmentVariable("TEAMCITY_VERSION") !== undefined ||
+    getEnvironmentVariable("SYSTEM_TEAMFOUNDATIONCOLLECTIONURI") !== undefined
   );
 }
 
@@ -46,8 +54,8 @@ export function isCI(): boolean {
  * @returns true if CI mode was configured, false otherwise
  */
 export function configureForCI(): boolean {
-  if (isCI() && !Deno.env.get("NO_COLOR")) {
-    Deno.env.set("NO_COLOR", "1");
+  if (isCI() && !getEnvironmentVariable("NO_COLOR")) {
+    setEnvironmentVariable("NO_COLOR", "1");
     return true;
   }
   return false;
@@ -72,7 +80,8 @@ export function isUnattended(): boolean {
  */
 export function isColorEnabled(): boolean {
   if (
-    Deno.env.get("NO_COLOR") !== undefined && Deno.env.get("NO_COLOR") !== ""
+    getEnvironmentVariable("NO_COLOR") !== undefined &&
+    getEnvironmentVariable("NO_COLOR") !== ""
   ) {
     return false;
   }
@@ -80,11 +89,12 @@ export function isColorEnabled(): boolean {
     return false;
   }
   if (
-    forceColorOverride === true || Deno.env.get("FORCE_COLOR") !== undefined
+    forceColorOverride === true ||
+    getEnvironmentVariable("FORCE_COLOR") !== undefined
   ) {
     return true;
   }
-  if (Deno.env.get("TERM") === "dumb") {
+  if (getEnvironmentVariable("TERM") === "dumb") {
     return false;
   }
   return isTty();
@@ -101,7 +111,7 @@ export function isAgentTraceEnabled(): boolean {
   if (agentTraceOverride !== null) {
     return agentTraceOverride;
   }
-  const env = Deno.env.get("DN_AGENT_TRACE");
+  const env = getEnvironmentVariable("DN_AGENT_TRACE");
   if (env === "1" || env === "true") {
     return true;
   }
@@ -166,11 +176,7 @@ export function setAgentTrace(value: boolean | null): void {
  * @returns true if stdout is a TTY, false otherwise
  */
 export function isTty(): boolean {
-  try {
-    return Deno.stdout.isTerminal();
-  } catch {
-    return false;
-  }
+  return isStandardOutputTerminal();
 }
 
 /**
@@ -223,7 +229,7 @@ export class Spinner {
 
     if (this.isRunning && isTty()) {
       // Clear the spinner line
-      Deno.stdout.writeSync(new TextEncoder().encode("\r\x1b[K"));
+      writeStandardOutputSync(new TextEncoder().encode("\r\x1b[K"));
     }
 
     this.isRunning = false;
@@ -239,7 +245,7 @@ export class Spinner {
 
     const frame = SPINNER_FRAMES[this.frameIndex];
     const text = `\r${this.message} ${frame}`;
-    Deno.stdout.writeSync(new TextEncoder().encode(text));
+    writeStandardOutputSync(new TextEncoder().encode(text));
   }
 
   /**

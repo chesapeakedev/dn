@@ -1,7 +1,7 @@
 // Copyright 2026 Chesapeake Computing
 // SPDX-License-Identifier: Apache-2.0
 
-import { $ } from "$dax";
+import { $ } from "@david/dax";
 import { detectVcs } from "../github/vcs.ts";
 import type { CommitMessage } from "./derive.ts";
 

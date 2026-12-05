@@ -1,3 +1,13 @@
+import {
+  copyFile,
+  readTextFile,
+  realPath,
+  removePath,
+  statInfo,
+  writeTextFile,
+} from "../sdk/runtime/files.ts";
+import { RuntimeCommand } from "../sdk/runtime/command.ts";
+import { getRuntimeExecutablePath } from "../sdk/runtime/platform.ts";
 // Copyright 2026 Chesapeake Computing
 // SPDX-License-Identifier: Apache-2.0
 
@@ -54,7 +64,7 @@ export async function generateAgentsMd(
 function getKickstartPath(): string {
   // In compiled binary, use exec path
   try {
-    return Deno.execPath();
+    return getRuntimeExecutablePath();
   } catch {
     // Fallback: try to detect from import.meta
     const url = new URL(import.meta.url);
@@ -73,8 +83,8 @@ async function getRelativeKickstartPath(
 ): Promise<string> {
   const kickstartPath = getKickstartPath();
   try {
-    const workspacePath = await Deno.realPath(workspaceRoot);
-    const kickstartRealPath = await Deno.realPath(kickstartPath);
+    const workspacePath = await realPath(workspaceRoot);
+    const kickstartRealPath = await realPath(kickstartPath);
     if (kickstartRealPath.startsWith(workspacePath)) {
       return "./" + kickstartRealPath.slice(workspacePath.length + 1);
     }
@@ -115,7 +125,7 @@ async function runOpenCodeInit(
 ): Promise<string | null> {
   // Check if opencode is available
   try {
-    const checkCmd = new Deno.Command("opencode", {
+    const checkCmd = new RuntimeCommand("opencode", {
       args: ["--version"],
       stdout: "piped",
       stderr: "piped",
@@ -132,11 +142,11 @@ async function runOpenCodeInit(
   let backupPath: string | null = null;
   let originalContent: string | null = null;
   try {
-    await Deno.stat(agentsMdPath);
+    await statInfo(agentsMdPath);
     hadExistingFile = true;
-    originalContent = await Deno.readTextFile(agentsMdPath);
+    originalContent = await readTextFile(agentsMdPath);
     backupPath = `${agentsMdPath}.kickstart-backup`;
-    await Deno.copyFile(agentsMdPath, backupPath);
+    await copyFile(agentsMdPath, backupPath);
   } catch {
     // No existing file, that's fine
   }
@@ -145,7 +155,7 @@ async function runOpenCodeInit(
     // Run opencode init
     // Note: opencode init might be interactive, but we'll try non-interactive mode
     // If the command doesn't exist or fails, we'll fall back gracefully
-    const cmd = new Deno.Command("opencode", {
+    const cmd = new RuntimeCommand("opencode", {
       args: ["init"],
       cwd: workspaceRoot,
       stdout: "piped",
@@ -158,13 +168,13 @@ async function runOpenCodeInit(
     // Check if AGENTS.md was created or modified
     let newContent: string | null = null;
     try {
-      newContent = await Deno.readTextFile(agentsMdPath);
+      newContent = await readTextFile(agentsMdPath);
       // If we had existing content and it's the same, opencode init didn't do anything
       if (hadExistingFile && originalContent === newContent) {
         // Clean up backup and return null to indicate no change
         if (backupPath) {
           try {
-            await Deno.remove(backupPath);
+            await removePath(backupPath);
           } catch {
             // Ignore cleanup errors
           }
@@ -177,8 +187,8 @@ async function runOpenCodeInit(
         // opencode init failed, restore backup if needed
         if (backupPath && hadExistingFile && originalContent) {
           try {
-            await Deno.writeTextFile(agentsMdPath, originalContent);
-            await Deno.remove(backupPath);
+            await writeTextFile(agentsMdPath, originalContent);
+            await removePath(backupPath);
           } catch {
             // Ignore restore errors
           }
@@ -193,8 +203,8 @@ async function runOpenCodeInit(
       // opencode init failed or didn't create content, restore backup if needed
       if (backupPath && hadExistingFile && originalContent) {
         try {
-          await Deno.writeTextFile(agentsMdPath, originalContent);
-          await Deno.remove(backupPath);
+          await writeTextFile(agentsMdPath, originalContent);
+          await removePath(backupPath);
         } catch {
           // Ignore restore errors
         }
@@ -205,7 +215,7 @@ async function runOpenCodeInit(
     // Clean up backup
     if (backupPath) {
       try {
-        await Deno.remove(backupPath);
+        await removePath(backupPath);
       } catch {
         // Ignore cleanup errors
       }
@@ -215,8 +225,8 @@ async function runOpenCodeInit(
     // Error running opencode init, restore backup if needed
     if (backupPath && hadExistingFile && originalContent) {
       try {
-        await Deno.writeTextFile(agentsMdPath, originalContent);
-        await Deno.remove(backupPath);
+        await writeTextFile(agentsMdPath, originalContent);
+        await removePath(backupPath);
       } catch {
         // Ignore restore errors
       }

@@ -1,7 +1,19 @@
 // Copyright 2026 Chesapeake Computing
 // SPDX-License-Identifier: Apache-2.0
 
-import { join, resolve } from "@std/path";
+import {
+  isNotFoundError,
+  readFileTailBytes,
+  statInfo,
+} from "../runtime/files.ts";
+import { getEnvironmentVariable } from "../runtime/environment.ts";
+import { RuntimeCommand } from "../runtime/command.ts";
+import {
+  getHostArchitecture,
+  getHostPlatform,
+  getUserId,
+} from "../runtime/platform.ts";
+import { join, resolve } from "../runtime/path.ts";
 import { AGENT_HARNESSES, type AgentHarness } from "../github/agentHarness.ts";
 import { resolveDnConfig } from "../config/resolve.ts";
 import { RunnerApiClient } from "./client.ts";
@@ -145,7 +157,7 @@ const defaultCommandProbe: RunnerCommandProbe = {
   async run(command, args, cwd) {
     const timeout = AbortSignal.timeout(10_000);
     try {
-      const output = await new Deno.Command(command, {
+      const output = await new RuntimeCommand(command, {
         args,
         cwd,
         stdout: "piped",
@@ -167,7 +179,7 @@ const defaultCommandProbe: RunnerCommandProbe = {
           stderr: `${command} probe timed out after 10 seconds`,
         };
       }
-      if (error instanceof Deno.errors.NotFound) {
+      if (isNotFoundError(error)) {
         return { success: false, stdout: "", stderr: "command not found" };
       }
       throw error;
@@ -185,10 +197,10 @@ const HARNESS_COMMANDS: Readonly<Record<AgentHarness, string>> = {
 
 async function pathExists(path: string): Promise<boolean> {
   try {
-    await Deno.stat(path);
+    await statInfo(path);
     return true;
   } catch (error) {
-    if (error instanceof Deno.errors.NotFound) return false;
+    if (isNotFoundError(error)) return false;
     throw error;
   }
 }
@@ -285,7 +297,8 @@ export interface DetectRunnerCapabilitiesOptions {
 export async function resolveUserPreferredHarness(
   options: DetectRunnerCapabilitiesOptions = {},
 ): Promise<AgentHarness | undefined> {
-  const home = Deno.env.get("HOME") ?? Deno.env.get("USERPROFILE");
+  const home = getEnvironmentVariable("HOME") ??
+    getEnvironmentVariable("USERPROFILE");
   const configRepoRoot = options.configRepoRoot ??
     (home ? join(home, ".dn") : ".");
   const config = await resolveDnConfig({
@@ -348,12 +361,12 @@ async function probeHarnessAuthenticated(
   if (!installed) return false;
 
   if (harness === "cursor") {
-    if (Deno.env.get("CURSOR_API_KEY")?.trim()) return true;
+    if (getEnvironmentVariable("CURSOR_API_KEY")?.trim()) return true;
     const status = await probe.run(HARNESS_COMMANDS.cursor, ["status"]);
     return status.success;
   }
   if (harness === "claude") {
-    if (Deno.env.get("ANTHROPIC_API_KEY")?.trim()) return true;
+    if (getEnvironmentVariable("ANTHROPIC_API_KEY")?.trim()) return true;
     const status = await probe.run(HARNESS_COMMANDS.claude, [
       "auth",
       "status",
@@ -364,7 +377,7 @@ async function probeHarnessAuthenticated(
     return false;
   }
   if (harness === "codex") {
-    if (Deno.env.get("OPENAI_API_KEY")?.trim()) return true;
+    if (getEnvironmentVariable("OPENAI_API_KEY")?.trim()) return true;
     const status = await probe.run(HARNESS_COMMANDS.codex, ["login", "status"]);
     if (status.success) return true;
     return null;
@@ -372,13 +385,14 @@ async function probeHarnessAuthenticated(
   if (harness === "opencode") {
     // Presence of common provider keys or a user opencode config is enough.
     if (
-      Deno.env.get("OPENAI_API_KEY")?.trim() ||
-      Deno.env.get("ANTHROPIC_API_KEY")?.trim() ||
-      Deno.env.get("OPENCODE_API_KEY")?.trim()
+      getEnvironmentVariable("OPENAI_API_KEY")?.trim() ||
+      getEnvironmentVariable("ANTHROPIC_API_KEY")?.trim() ||
+      getEnvironmentVariable("OPENCODE_API_KEY")?.trim()
     ) {
       return true;
     }
-    const home = Deno.env.get("HOME") ?? Deno.env.get("USERPROFILE");
+    const home = getEnvironmentVariable("HOME") ??
+      getEnvironmentVariable("USERPROFILE");
     if (!home) return null;
     for (
       const candidate of [
@@ -413,7 +427,8 @@ export async function detectAgentReadiness(
 ): Promise<RunnerAgentReadiness> {
   const userConfigPath = options.userConfigPath ?? defaultUserConfigPath();
   const userConfigPresent = await pathExists(userConfigPath);
-  const home = Deno.env.get("HOME") ?? Deno.env.get("USERPROFILE");
+  const home = getEnvironmentVariable("HOME") ??
+    getEnvironmentVariable("USERPROFILE");
   const configRepoRoot = options.configRepoRoot ??
     (home ? join(home, ".dn") : ".");
   let localAgent: AgentHarness | null = null;
@@ -646,34 +661,25 @@ export function serveLoopHungReason(input: {
 
 async function fileMtimeMs(path: string): Promise<number | undefined> {
   try {
-    const mtime = (await Deno.stat(path)).mtime;
+    const mtime = (await statInfo(path)).mtime;
     return mtime?.getTime();
   } catch (error) {
-    if (error instanceof Deno.errors.NotFound) return undefined;
+    if (isNotFoundError(error)) return undefined;
     return undefined;
   }
 }
 
 async function readLastNonEmptyLine(path: string): Promise<string | undefined> {
   try {
-    const file = await Deno.open(path);
-    try {
-      const size = (await file.stat()).size;
-      if (size === 0) return undefined;
-      const readSize = Math.min(size, 8192);
-      const buf = new Uint8Array(readSize);
-      await file.seek(Math.max(0, size - readSize), Deno.SeekMode.Start);
-      const n = await file.read(buf);
-      const text = new TextDecoder().decode(buf.subarray(0, n ?? 0));
-      const lines = text.split(/\r?\n/).map((line) => line.trim()).filter(
-        (line) => line.length > 0,
-      );
-      return lines.at(-1);
-    } finally {
-      file.close();
-    }
+    const bytes = await readFileTailBytes(path, 8192);
+    if (bytes.length === 0) return undefined;
+    const text = new TextDecoder().decode(bytes);
+    const lines = text.split(/\r?\n/).map((line) => line.trim()).filter(
+      (line) => line.length > 0,
+    );
+    return lines.at(-1);
   } catch (error) {
-    if (error instanceof Deno.errors.NotFound) return undefined;
+    if (isNotFoundError(error)) return undefined;
     return undefined;
   }
 }
@@ -844,19 +850,20 @@ export async function doctorRunner(
   const checks: RunnerDoctorCheck[] = [
     {
       name: "platform",
-      ok: Deno.build.os === "darwin" || Deno.build.os === "linux",
-      message: Deno.build.os === "darwin" || Deno.build.os === "linux"
-        ? `${Deno.build.os}/${Deno.build.arch} is supported`
-        : `${Deno.build.os} is unsupported; device runners require macOS or Linux`,
+      ok: getHostPlatform() === "darwin" || getHostPlatform() === "linux",
+      message: getHostPlatform() === "darwin" || getHostPlatform() === "linux"
+        ? `${getHostPlatform()}/${getHostArchitecture()} is supported`
+        : `${getHostPlatform()} is unsupported; device runners require macOS or Linux`,
     },
     {
       name: "user",
-      ok: (Deno.build.os !== "darwin" && Deno.build.os !== "linux") ||
-        Deno.uid() !== 0,
-      message: (Deno.build.os === "darwin" || Deno.build.os === "linux") &&
-          Deno.uid() === 0
-        ? "Device runners must run as a logged-in non-root user"
-        : "Running as a non-root user",
+      ok: (getHostPlatform() !== "darwin" && getHostPlatform() !== "linux") ||
+        getUserId() !== 0,
+      message:
+        (getHostPlatform() === "darwin" || getHostPlatform() === "linux") &&
+          getUserId() === 0
+          ? "Device runners must run as a logged-in non-root user"
+          : "Running as a non-root user",
     },
     {
       name: "pairing",
@@ -881,9 +888,11 @@ export async function doctorRunner(
     },
   ];
   if (
-    safeCredential && (Deno.build.os === "darwin" || Deno.build.os === "linux")
+    safeCredential &&
+    (getHostPlatform() === "darwin" || getHostPlatform() === "linux")
   ) {
-    const homeDirectory = options.homeDirectory ?? Deno.env.get("HOME")?.trim();
+    const homeDirectory = options.homeDirectory ??
+      getEnvironmentVariable("HOME")?.trim();
     const service = options.inspectService
       ? await options.inspectService()
       : homeDirectory
@@ -893,7 +902,7 @@ export async function doctorRunner(
       : {
         installed: false,
         running: false,
-        supervisor: Deno.build.os === "darwin"
+        supervisor: getHostPlatform() === "darwin"
           ? "launchd" as const
           : "systemd" as const,
         path: "",

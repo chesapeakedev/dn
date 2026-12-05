@@ -1,7 +1,7 @@
 // Copyright 2026 Chesapeake Computing
 // SPDX-License-Identifier: Apache-2.0
 
-import { basename } from "@std/path";
+import { basename } from "../runtime/path.ts";
 import type { WorkflowManifest, WorkflowTemplateManifestEntry } from "./mod.ts";
 
 /**

@@ -6,6 +6,11 @@
  */
 
 import {
+  isNotFoundError,
+  readTextFile,
+  writeTextFile,
+} from "../runtime/files.ts";
+import {
   addIssueComment,
   closeIssue,
   getCurrentRepoFromRemote,
@@ -33,10 +38,10 @@ async function readTaskListFileFromDisk() {
   await migrateLegacyJsonTaskDirIfNeeded();
   const path = getTaskListPath();
   try {
-    const content = await Deno.readTextFile(path);
+    const content = await readTextFile(path);
     return parseTaskListFile(content);
   } catch (e) {
-    if (e instanceof Deno.errors.NotFound) {
+    if (isNotFoundError(e)) {
       return { meta: {}, items: [], nativeTasks: {} };
     }
     throw e;
@@ -61,7 +66,7 @@ export async function writeTaskList(list: TaskList): Promise<void> {
   await withTaskListLock(async () => {
     const existing = await readTaskListFileFromDisk();
     await ensureDnHome();
-    await Deno.writeTextFile(
+    await writeTextFile(
       getTaskListPath(),
       serializeTaskListFile({
         meta: list.meta,
@@ -118,7 +123,7 @@ export async function addToTaskList(
     if (options?.repo) file.meta.repo = options.repo;
     if (options?.updated) file.meta.updated = options.updated;
     await ensureDnHome();
-    await Deno.writeTextFile(
+    await writeTextFile(
       getTaskListPath(),
       serializeTaskListFile(file),
       { create: true },
@@ -230,7 +235,7 @@ export async function markQueueItemDoneIfPresent(
       }
     }
     if (options?.updated) file.meta.updated = options.updated;
-    await Deno.writeTextFile(
+    await writeTextFile(
       getTaskListPath(),
       serializeTaskListFile(file),
       { create: true },
@@ -270,7 +275,7 @@ export async function markDone(
       }
     }
     if (options?.updated) file.meta.updated = options.updated;
-    await Deno.writeTextFile(
+    await writeTextFile(
       getTaskListPath(),
       serializeTaskListFile(file),
       { create: true },
@@ -291,7 +296,7 @@ export async function writeFullTaskListFile(
 ): Promise<void> {
   await withTaskListLock(async () => {
     await ensureDnHome();
-    await Deno.writeTextFile(
+    await writeTextFile(
       getTaskListPath(),
       serializeTaskListFile(file),
       { create: true },

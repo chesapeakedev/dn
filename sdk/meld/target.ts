@@ -6,7 +6,8 @@
  * and workspace-relative POSIX path when the output is file-backed.
  */
 
-import * as path from "@std/path";
+import { isNotFoundError, statInfo } from "../runtime/files.ts";
+import * as path from "../runtime/path.ts";
 
 /** High-level classification of meld agent output destinations. */
 export type MeldTargetKind =
@@ -79,18 +80,18 @@ export async function resolveContributingMarkdownPath(
   const rootFs = path.join(workspaceRoot, "CONTRIBUTING.md");
   const docsFs = path.join(workspaceRoot, "docs", "CONTRIBUTING.md");
   try {
-    await Deno.stat(rootFs);
+    await statInfo(rootFs);
     return "CONTRIBUTING.md";
   } catch (e) {
-    if (!(e instanceof Deno.errors.NotFound)) {
+    if (!(isNotFoundError(e))) {
       throw e;
     }
   }
   try {
-    await Deno.stat(docsFs);
+    await statInfo(docsFs);
     return "docs/CONTRIBUTING.md";
   } catch (e) {
-    if (!(e instanceof Deno.errors.NotFound)) {
+    if (!(isNotFoundError(e))) {
       throw e;
     }
   }
