@@ -1,0 +1,32 @@
+{
+  "name": "@chesapeake/dn",
+  "version": "0.0.57",
+  "description": "dn cross-runtime SDK",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "examples/mailroom"
+  ],
+  "files": [
+    "sdk/",
+    "kickstart/",
+    "templates/",
+    "deno.json"
+  ],
+  "exports": {
+    ".": "./sdk/mod.ts",
+    "./automation": "./sdk/automation/mod.ts",
+    "./internal/*": "./*",
+    "./runner": "./sdk/runner/mod.ts",
+    "./runner/types": "./sdk/runner/types.ts"
+  },
+  "dependencies": {
+    "@cursor/sdk": "^1.0.23",
+    "@david/dax": "npm:dax@0.50.1"
+  },
+  "scripts": {
+    "test:runtime:deno": "deno test --no-config --no-npm --allow-all sdk/runtime/",
+    "test:runtime:node": "node --experimental-transform-types --test sdk/runtime/command_test.ts sdk/runtime/environment_test.ts sdk/runtime/files_test.ts sdk/runtime/path_test.ts sdk/runtime/platform_test.ts sdk/github/graphqlClient_test.ts",
+    "test:runtime:bun": "bun test sdk/runtime/ sdk/github/graphqlClient_test.ts"
+  }
+}

@@ -12,19 +12,40 @@ import {
   runMeldPhase,
   runResearchPhase,
 } from "@chesapeake/dn/automation";
-import { dirname, fromFileUrl, isAbsolute, relative, resolve } from "@std/path";
+import {
+  isNotFoundError,
+  makeDirectory,
+  readTextFile,
+  removePath,
+  writeTextFile,
+} from "../../sdk/runtime/files.ts";
+import {
+  changeWorkingDirectory,
+  getEnvironmentVariable,
+  setEnvironmentVariable,
+} from "../../sdk/runtime/environment.ts";
+import {
+  dirname,
+  fromFileUrl,
+  isAbsolute,
+  join,
+  relative,
+  resolve,
+} from "../../sdk/runtime/path.ts";
 import { scorePeekIssues } from "../../glance/peekScore.ts";
 import type { IssueData, IssueListItem } from "@chesapeake/dn";
 
-const HOSTNAME = "127.0.0.1";
-const PORT = 8765;
 const APP_DIRECTORY = dirname(fromFileUrl(import.meta.url));
 const WORKSPACE_ROOT = resolve(
-  Deno.env.get("WORKSPACE_ROOT") ?? resolve(APP_DIRECTORY, "../.."),
+  getEnvironmentVariable("WORKSPACE_ROOT") ?? resolve(APP_DIRECTORY, "../.."),
 );
-Deno.chdir(WORKSPACE_ROOT);
-const STATE_DIRECTORY = `${Deno.cwd()}/.dn/mailroom`;
-const REQUESTS_PATH = `${STATE_DIRECTORY}/requests.json`;
+changeWorkingDirectory(WORKSPACE_ROOT);
+const STATE_DIRECTORY = resolve(
+  getEnvironmentVariable("MAILROOM_STATE_DIRECTORY") ??
+    join(WORKSPACE_ROOT, ".dn/mailroom"),
+);
+const REQUESTS_PATH = join(STATE_DIRECTORY, "requests.json");
+const TEST_MODE = getEnvironmentVariable("MAILROOM_TEST_MODE") === "1";
 
 type RequestStatus = "ready" | "working" | "review" | "done" | "failed";
 type AutomationAction = "research" | "plan" | "loop" | "kickstart";
@@ -58,18 +79,18 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 async function readRequests(): Promise<MailRequest[]> {
   try {
-    const content = await Deno.readTextFile(REQUESTS_PATH);
+    const content = await readTextFile(REQUESTS_PATH);
     const parsed: unknown = JSON.parse(content);
     return Array.isArray(parsed) ? parsed as MailRequest[] : [];
   } catch (error) {
-    if (error instanceof Deno.errors.NotFound) return [];
+    if (isNotFoundError(error)) return [];
     throw error;
   }
 }
 
 async function writeRequests(requests: MailRequest[]): Promise<void> {
-  await Deno.mkdir(STATE_DIRECTORY, { recursive: true });
-  await Deno.writeTextFile(
+  await makeDirectory(STATE_DIRECTORY, { recursive: true });
+  await writeTextFile(
     REQUESTS_PATH,
     `${JSON.stringify(requests, null, 2)}\n`,
   );
@@ -80,11 +101,30 @@ async function getIssueBoard(): Promise<{
   issues: ReturnType<typeof scorePeekIssues>;
   requests: MailRequest[];
 }> {
-  const repository = await getCurrentRepoFromRemote();
-  const issues = await listIssues(repository.owner, repository.repo, {
-    state: "open",
-    limit: 100,
-  });
+  const repository = TEST_MODE
+    ? { owner: "example", repo: "mailroom" }
+    : await getCurrentRepoFromRemote();
+  const issues = TEST_MODE
+    ? [
+      {
+        id: "mailroom-test-issue-1",
+        number: 1,
+        title: "Improve the inbox experience",
+        state: "OPEN" as const,
+        author: "mailroom-test",
+        assignees: [],
+        labels: ["enhancement"],
+        createdAt: "2026-01-01T00:00:00.000Z",
+        updatedAt: new Date().toISOString(),
+        closedAt: null,
+        url: "https://github.com/example/mailroom/issues/1",
+        commentCount: 2,
+      } satisfies IssueListItem,
+    ]
+    : await listIssues(repository.owner, repository.repo, {
+      state: "open",
+      limit: 100,
+    });
   return {
     repository: { owner: repository.owner, name: repository.repo },
     issues: scorePeekIssues(issues),
@@ -170,7 +210,7 @@ async function runAutomation(
   await writeRequests(requests);
 
   try {
-    const agent = await resolveLocalAgentHarness({ repoRoot: Deno.cwd() });
+    const agent = await resolveLocalAgentHarness({ repoRoot: WORKSPACE_ROOT });
     const steeringPrompt = promptFor(mailRequest);
     let artifactPath: string | undefined;
     let summary: string;
@@ -182,7 +222,7 @@ async function runAutomation(
         agentThinking: agent.thinking,
         allowCrossRepo: false,
         issueUrl: mailRequest.issueUrl,
-        workspaceRoot: Deno.cwd(),
+        workspaceRoot: WORKSPACE_ROOT,
         steeringPrompt,
         verbosity: "medium",
       });
@@ -190,10 +230,10 @@ async function runAutomation(
         throw new Error("Research did not complete successfully.");
       }
       const researchPath = `${STATE_DIRECTORY}/${mailRequest.id}-research.md`;
-      await Deno.writeTextFile(researchPath, result.markdown);
+      await writeTextFile(researchPath, result.markdown);
       artifactPath = researchPath;
       summary = "Research is ready to review.";
-      await Deno.remove(result.tmpDir, { recursive: true }).catch(() => {});
+      await removePath(result.tmpDir, { recursive: true }).catch(() => {});
       mailRequest.status = "review";
     } else if (action === "plan") {
       const result = await runMeldPhase({
@@ -205,7 +245,7 @@ async function runAutomation(
         issueUrl: mailRequest.issueUrl,
         saveCtx: true,
         savedPlanName: null,
-        workspaceRoot: Deno.cwd(),
+        workspaceRoot: WORKSPACE_ROOT,
         steeringPrompt,
         verbosity: "medium",
         skipPlan: false,
@@ -244,7 +284,7 @@ async function runAutomation(
           issueUrl: mailRequest.issueUrl,
           saveCtx: true,
           savedPlanName: null,
-          workspaceRoot: Deno.cwd(),
+          workspaceRoot: WORKSPACE_ROOT,
           steeringPrompt,
           verbosity: "medium",
           skipPlan: true,
@@ -262,7 +302,7 @@ async function runAutomation(
       summary = result.completionStatus.complete
         ? "Implementation is complete."
         : "Implementation needs another pass; review the plan for remaining work.";
-      await Deno.remove(mailRequest.planTmpDir, { recursive: true }).catch(
+      await removePath(mailRequest.planTmpDir, { recursive: true }).catch(
         () => {},
       );
       delete mailRequest.planTmpDir;
@@ -277,7 +317,7 @@ async function runAutomation(
         issueUrl: mailRequest.issueUrl,
         saveCtx: true,
         savedPlanName: null,
-        workspaceRoot: Deno.cwd(),
+        workspaceRoot: WORKSPACE_ROOT,
         steeringPrompt,
         verbosity: "medium",
         skipPlan: false,
@@ -316,8 +356,8 @@ async function serveArtifact(requestId: string): Promise<Response> {
   }
   const artifactPath = isAbsolute(mailRequest.artifactPath)
     ? resolve(mailRequest.artifactPath)
-    : resolve(Deno.cwd(), mailRequest.artifactPath);
-  const workspacePath = resolve(Deno.cwd());
+    : resolve(WORKSPACE_ROOT, mailRequest.artifactPath);
+  const workspacePath = resolve(WORKSPACE_ROOT);
   const relativePath = relative(workspacePath, artifactPath);
   if (
     relativePath.startsWith("../") || relativePath === ".." ||
@@ -329,7 +369,7 @@ async function serveArtifact(requestId: string): Promise<Response> {
     );
   }
   try {
-    const content = await Deno.readTextFile(artifactPath);
+    const content = await readTextFile(artifactPath);
     return new Response(content, {
       headers: {
         "Content-Type": "text/markdown; charset=utf-8",
@@ -337,7 +377,7 @@ async function serveArtifact(requestId: string): Promise<Response> {
       },
     });
   } catch (error) {
-    if (error instanceof Deno.errors.NotFound) {
+    if (isNotFoundError(error)) {
       return jsonResponse(
         { error: "Output file is no longer available." },
         404,
@@ -361,17 +401,20 @@ async function serveStatic(pathname: string): Promise<Response> {
   };
   const asset = staticFiles[pathname];
   if (!asset) return new Response("Not found", { status: 404 });
-  const text = await Deno.readTextFile(
-    new URL(`./public/${asset.file}`, import.meta.url),
+  const text = await readTextFile(
+    new URL(`./ui/${asset.file}`, import.meta.url),
   );
   return new Response(text, { headers: { "Content-Type": asset.contentType } });
 }
 
-async function handleRequest(request: Request): Promise<Response> {
+export async function handleRequest(request: Request): Promise<Response> {
   const url = new URL(request.url);
   try {
     if (request.method === "GET" && url.pathname === "/api/board") {
       return jsonResponse(await getIssueBoard());
+    }
+    if (request.method === "GET" && url.pathname === "/api/health") {
+      return jsonResponse({ status: "ok" });
     }
     if (request.method === "POST" && url.pathname === "/api/requests") {
       return await createRequest(request);
@@ -394,8 +437,5 @@ async function handleRequest(request: Request): Promise<Response> {
   }
 }
 
-// A browser-driven server cannot pause for terminal prompts or open an editor.
 // The app owns operator input, so skip terminal-only gates during SDK calls.
-Deno.env.set("CI", "1");
-console.log(`Mailroom is running at http://${HOSTNAME}:${PORT}`);
-Deno.serve({ hostname: HOSTNAME, port: PORT }, handleRequest);
+setEnvironmentVariable("CI", "1");

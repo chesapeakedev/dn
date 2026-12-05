@@ -84,10 +84,13 @@ Choose the paired device as the destination when you start a kickstart in
 denoise. For prerequisites, troubleshooting, and runner management, see the
 [developer device runner guide](https://docs.denoise.cloud/runners/device-runners/).
 
-## Drive dn automation with Deno
+## Use the dn SDK
 
-The JSR package exposes the same local workflow functions used by the CLI.
-Import them from `jsr:@chesapeake/dn/automation` in a Deno application. The
+The dn SDK exposes the local workflow functions used by the CLI. Its runtime
+APIs work in Deno, Node.js, and Bun. The `dn` command remains a Deno CLI, and
+`compile_dn.sh` builds it into a standalone binary.
+
+Import the SDK from JSR in a Deno application. The
 [`examples/kickstart.ts`](examples/kickstart.ts) script runs kickstart for a
 GitHub issue in the current workspace:
 
@@ -99,16 +102,18 @@ deno run -A kickstart.ts \
   https://github.com/owner/repo/issues/123
 ```
 
-JSR packages can be installed in Node projects through JSR's npm compatibility
-layer. The workflow functions shown here use Deno runtime APIs, so this example
-requires Deno; npm compatibility does not supply those runtime APIs to Node. See
-the [JSR guide for Node.js](https://jsr.io/docs/with/node) and the
+In a Node.js project, add the SDK through JSR's npm compatibility layer with
+`npx jsr add @chesapeake/dn`; in a Bun project, use
+`bunx jsr add @chesapeake/dn`. The
+[Mailroom example](examples/mailroom/README.md) includes server adapters for all
+three runtimes and shared Playwright browser tests. See the
+[JSR guide for Node.js](https://jsr.io/docs/with/node) and the
 [npm compatibility guide](https://jsr.io/docs/npm-compatibility).
 
 ## Explore dn
 
-Try the [Mailroom example](examples/ade/README.md) to see the automation SDK
-behind a local-first issue triage board with email-style work requests.
+Try the [Mailroom example](examples/mailroom/README.md) to see the automation
+SDK behind a local-first issue triage board with email-style work requests.
 
 The [dn command reference](https://docs.denoise.cloud/dn/command-reference/)
 covers command options. Read the

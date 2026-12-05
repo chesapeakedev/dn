@@ -10,7 +10,8 @@
   --orange: #c27d47;
   --blue: #6c8791;
   --shadow: 0 3px 12px rgb(36 43 33 / 5%), 0 1px 2px rgb(36 43 33 / 4%);
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family:
+    system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
 }
