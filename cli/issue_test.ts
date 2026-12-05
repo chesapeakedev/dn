@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { assertEquals, assertRejects, assertThrows } from "@std/assert";
-import { resolveIssueUrlInput } from "../sdk/github/issue.ts";
+import { resolveIssueUrlInput } from "@chesapeake/dn/internal/sdk/github/issue.ts";
 import { parseRepoRef, resolveIssueRef } from "./issue.ts";
 
 Deno.test("resolveIssueUrlInput rejects bare numbers by default", async () => {

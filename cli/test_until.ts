@@ -18,7 +18,7 @@ import {
 import {
   emptyIssueRelationships,
   type IssueData,
-} from "../sdk/github/issue.ts";
+} from "@chesapeake/dn/internal/sdk/github/issue.ts";
 
 const ISSUE_491_FIXTURE: IssueData = {
   databaseId: null,

@@ -1,16 +1,16 @@
 // Copyright 2026 Chesapeake Computing
 // SPDX-License-Identifier: Apache-2.0
 
-import { resolveLocalAgentHarness } from "../sdk/config/localAgent.ts";
-import type { AgentSelection } from "../sdk/github/agentHarness.ts";
+import { resolveLocalAgentHarness } from "@chesapeake/dn/internal/sdk/config/localAgent.ts";
+import type { AgentSelection } from "@chesapeake/dn/internal/sdk/github/agentHarness.ts";
 import {
   extractAgentSelectionFromArgs,
   mergeAgentSelections,
-} from "../sdk/github/agentHarness.ts";
-import { createReviewBrief } from "../sdk/github/reviewBrief.ts";
-import { normalizePullRequestUrl } from "../sdk/github/pullRequestReference.ts";
-import { reviewFailureDocument } from "../sdk/github/reviewCliError.ts";
-import { formatWarning } from "../sdk/github/output.ts";
+} from "@chesapeake/dn/internal/sdk/github/agentHarness.ts";
+import { createReviewBrief } from "@chesapeake/dn/internal/sdk/github/reviewBrief.ts";
+import { normalizePullRequestUrl } from "@chesapeake/dn/internal/sdk/github/pullRequestReference.ts";
+import { reviewFailureDocument } from "@chesapeake/dn/internal/sdk/github/reviewCliError.ts";
+import { formatWarning } from "@chesapeake/dn/internal/sdk/github/output.ts";
 
 function usage(): void {
   console.log(`dn review - read-only pull request review brief

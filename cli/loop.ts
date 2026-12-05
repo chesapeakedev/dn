@@ -10,40 +10,40 @@
 import type {
   KickstartConfig,
   LoopPhaseResult,
-} from "../sdk/automation/mod.ts";
-import { runLoopPhase } from "../sdk/automation/mod.ts";
-import { getCurrentRepoFromRemote } from "../sdk/github/github-gql.ts";
+} from "@chesapeake/dn/automation";
+import { runLoopPhase } from "@chesapeake/dn/automation";
+import { getCurrentRepoFromRemote } from "@chesapeake/dn/internal/sdk/github/github-gql.ts";
 import {
   fetchIssueFromUrl,
   resolveIssueUrlInput,
   writeIssueContext,
-} from "../sdk/github/issue.ts";
-import type { IssueData } from "../sdk/github/issue.ts";
-import { promptAndAddToTodoList } from "../sdk/tasks/tasks.ts";
-import { resolveLocalAgentHarness } from "../sdk/config/localAgent.ts";
-import type { AgentSelection } from "../sdk/github/agentHarness.ts";
+} from "@chesapeake/dn/internal/sdk/github/issue.ts";
+import type { IssueData } from "@chesapeake/dn/internal/sdk/github/issue.ts";
+import { promptAndAddToTodoList } from "@chesapeake/dn/internal/sdk/tasks/tasks.ts";
+import { resolveLocalAgentHarness } from "@chesapeake/dn/internal/sdk/config/localAgent.ts";
+import type { AgentSelection } from "@chesapeake/dn/internal/sdk/github/agentHarness.ts";
 import {
   extractAgentSelectionFromArgs,
   mergeAgentSelections,
-} from "../sdk/github/agentHarness.ts";
-import { fetchDenoiseTaskRefFromParsed } from "../sdk/denoise/fetchTaskRef.ts";
+} from "@chesapeake/dn/internal/sdk/github/agentHarness.ts";
+import { fetchDenoiseTaskRefFromParsed } from "@chesapeake/dn/internal/sdk/denoise/fetchTaskRef.ts";
 import {
   isDenoiseTaskUrl,
   parseDenoiseTaskUrl,
-} from "../sdk/denoise/taskUrl.ts";
-import { resolveGitHubToken } from "../sdk/github/token.ts";
+} from "@chesapeake/dn/internal/sdk/denoise/taskUrl.ts";
+import { resolveGitHubToken } from "@chesapeake/dn/internal/sdk/github/token.ts";
 import {
   denoiseTaskToMarkdown,
   validateDenoiseTaskDocument,
-} from "../sdk/runner/types.ts";
-import type { SandboxFlagValue } from "../sdk/sandbox/resolve.ts";
+} from "@chesapeake/dn/runner/types";
+import type { SandboxFlagValue } from "@chesapeake/dn/internal/sdk/sandbox/resolve.ts";
 import {
   extractSandboxFlag,
   resolveSandboxFlagValue,
-} from "../sdk/sandbox/cli.ts";
-import { resolveSandboxConfig } from "../sdk/sandbox/resolve.ts";
-import { runWithSandboxLifecycle } from "../sdk/sandbox/lifecycle.ts";
-import { createRunTmpDir } from "../sdk/sandbox/context.ts";
+} from "@chesapeake/dn/internal/sdk/sandbox/cli.ts";
+import { resolveSandboxConfig } from "@chesapeake/dn/internal/sdk/sandbox/resolve.ts";
+import { runWithSandboxLifecycle } from "@chesapeake/dn/internal/sdk/sandbox/lifecycle.ts";
+import { createRunTmpDir } from "@chesapeake/dn/internal/sdk/sandbox/context.ts";
 import { resolveContextFileArgs } from "./contextFiles.ts";
 import {
   buildCursorCloudLoopPrompt,
@@ -52,8 +52,8 @@ import {
   parseCursorCloudRef,
   requireCursorApiKey,
   runCursorCloudAgentTracked,
-} from "../sdk/github/cursorCloudAgent.ts";
-import { readContextFileSections } from "../sdk/github/prompt.ts";
+} from "@chesapeake/dn/internal/sdk/github/cursorCloudAgent.ts";
+import { readContextFileSections } from "@chesapeake/dn/internal/sdk/github/prompt.ts";
 import { isAbsolute, join } from "@std/path";
 
 const GITHUB_ISSUE_URL_PATTERN =

@@ -6,7 +6,7 @@
  */
 
 import { $ } from "$dax";
-import { runScoring } from "../kickstart/score.ts";
+import { runScoring } from "@chesapeake/dn/internal/kickstart/score.ts";
 import {
   addIssueComment,
   closeIssue,
@@ -14,23 +14,23 @@ import {
   getCurrentRepoFromRemote,
   getIssueWithComments,
   listIssues,
-} from "../sdk/github/github-gql.ts";
-import { fetchIssueFromUrl } from "../sdk/github/issue.ts";
+} from "@chesapeake/dn/internal/sdk/github/github-gql.ts";
+import { fetchIssueFromUrl } from "@chesapeake/dn/internal/sdk/github/issue.ts";
 import {
   getTodoPath,
   readTodoList,
   type TodoItem,
   writeTodoList,
-} from "../sdk/tasks/tasks.ts";
-import type { AgentSelection } from "../sdk/github/agentHarness.ts";
+} from "@chesapeake/dn/internal/sdk/tasks/tasks.ts";
+import type { AgentSelection } from "@chesapeake/dn/internal/sdk/github/agentHarness.ts";
 import {
   extractAgentSelectionFromArgs,
   mergeAgentSelections,
-} from "../sdk/github/agentHarness.ts";
-import { resolveLocalAgentHarness } from "../sdk/config/localAgent.ts";
-import { resolveDnConfig } from "../sdk/config/resolve.ts";
-import { ensureOpenCodePhaseConfig } from "../sdk/github/opencode.ts";
-import { validateSandboxPrerequisites } from "../sdk/sandbox/validate.ts";
+} from "@chesapeake/dn/internal/sdk/github/agentHarness.ts";
+import { resolveLocalAgentHarness } from "@chesapeake/dn/internal/sdk/config/localAgent.ts";
+import { resolveDnConfig } from "@chesapeake/dn/internal/sdk/config/resolve.ts";
+import { ensureOpenCodePhaseConfig } from "@chesapeake/dn/internal/sdk/github/opencode.ts";
+import { validateSandboxPrerequisites } from "@chesapeake/dn/internal/sdk/sandbox/validate.ts";
 import { handleContext } from "./context.ts";
 import { handleRunner } from "./runner.ts";
 import { handleWorkflows } from "./workflows.ts";

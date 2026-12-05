@@ -16,7 +16,7 @@ import {
   type WorkflowTemplateStatus,
   type WorkflowValidationResult,
   type WorkflowWriteResult,
-} from "../sdk/workflows/mod.ts";
+} from "@chesapeake/dn/internal/sdk/workflows/mod.ts";
 
 interface WorkflowCommandConfig {
   json: boolean;

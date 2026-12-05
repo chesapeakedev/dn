@@ -12,7 +12,7 @@ import { parseSyncArgs } from "./sync.ts";
 import {
   parseIssueNumberFromCommitSubject,
   promoteStackToTopicBranchForPr,
-} from "../sdk/github/vcs.ts";
+} from "@chesapeake/dn/internal/sdk/github/vcs.ts";
 
 async function git(args: string[], cwd: string): Promise<string> {
   const result = await runCommand(["git", ...args], { cwd });

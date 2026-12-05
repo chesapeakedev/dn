@@ -14,7 +14,7 @@
  *   dn issue comment  - Add comment to issue
  */
 
-import { bareGitHubNumberPolicyMessage } from "../sdk/github/githubReferencePolicy.ts";
+import { bareGitHubNumberPolicyMessage } from "@chesapeake/dn/internal/sdk/github/githubReferencePolicy.ts";
 import {
   addIssueBlockedBy,
   addIssueComment,
@@ -40,12 +40,12 @@ import {
   resolveMilestoneId,
   updateIssue,
   type UpdateIssueOptions,
-} from "../sdk/mod.ts";
+} from "@chesapeake/dn";
 import {
   type AgentHarness,
   getRunAgent,
   parseAgentHarness,
-} from "../sdk/github/agentHarness.ts";
+} from "@chesapeake/dn/internal/sdk/github/agentHarness.ts";
 
 // ============================================================================
 // Helpers

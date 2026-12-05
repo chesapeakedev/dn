@@ -8,39 +8,42 @@ import { parse as parseToml } from "@std/toml";
 import type {
   AgentHarness,
   AgentSelection,
-} from "../sdk/github/agentHarness.ts";
+} from "@chesapeake/dn/internal/sdk/github/agentHarness.ts";
 import {
   asAgentSelection,
   extractAgentSelectionFromArgs,
   mergeAgentSelections,
   toAgentRunOptions,
-} from "../sdk/github/agentHarness.ts";
-import { resolveLocalAgentHarness } from "../sdk/config/localAgent.ts";
-import { runAgentPhaseInSandbox } from "../sdk/sandbox/agentPhase.ts";
+} from "@chesapeake/dn/internal/sdk/github/agentHarness.ts";
+import { resolveLocalAgentHarness } from "@chesapeake/dn/internal/sdk/config/localAgent.ts";
+import { runAgentPhaseInSandbox } from "@chesapeake/dn/internal/sdk/sandbox/agentPhase.ts";
 import {
   extractSandboxFlag,
   resolveSandboxFlagValue,
-} from "../sdk/sandbox/cli.ts";
+} from "@chesapeake/dn/internal/sdk/sandbox/cli.ts";
 import { extractContextFiles } from "./contextFiles.ts";
 import {
   parseDnSandboxConfig,
   withSandboxProvider,
-} from "../sdk/sandbox/config.ts";
-import { getCurrentSandboxContext } from "../sdk/sandbox/context.ts";
-import { runWithSandboxLifecycle } from "../sdk/sandbox/lifecycle.ts";
-import type { SandboxFlagValue } from "../sdk/sandbox/resolve.ts";
+} from "@chesapeake/dn/internal/sdk/sandbox/config.ts";
+import { getCurrentSandboxContext } from "@chesapeake/dn/internal/sdk/sandbox/context.ts";
+import { runWithSandboxLifecycle } from "@chesapeake/dn/internal/sdk/sandbox/lifecycle.ts";
+import type { SandboxFlagValue } from "@chesapeake/dn/internal/sdk/sandbox/resolve.ts";
 import {
   resolveSandboxConfig,
   resolveSandboxProvider,
-} from "../sdk/sandbox/resolve.ts";
-import type { DnSandboxConfig, ExecResult } from "../sdk/sandbox/types.ts";
+} from "@chesapeake/dn/internal/sdk/sandbox/resolve.ts";
+import type {
+  DnSandboxConfig,
+  ExecResult,
+} from "@chesapeake/dn/internal/sdk/sandbox/types.ts";
 import {
   fetchIssueFromUrl,
   type IssueData,
   resolveIssueUrlInput,
   suggestPlanNameFromTitle,
-} from "../sdk/github/issue.ts";
-import { isGitHubIssueUrl } from "../sdk/meld/resolve.ts";
+} from "@chesapeake/dn/internal/sdk/github/issue.ts";
+import { isGitHubIssueUrl } from "@chesapeake/dn/internal/sdk/meld/resolve.ts";
 
 /** Default workspace-relative path for prompt-verifier verdict files. */
 export const DEFAULT_VERDICT_PATH = ".dn/until-verdict.json";

@@ -6,7 +6,7 @@ import {
   getCurrentRepo,
   scorePeekIssues,
 } from "../glance/mod.ts";
-import { listIssues } from "../sdk/mod.ts";
+import { listIssues } from "@chesapeake/dn";
 import { formatError } from "./output.ts";
 
 interface PeekParseResult {

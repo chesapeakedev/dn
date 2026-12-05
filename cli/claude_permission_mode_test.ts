@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { assertEquals, assertThrows } from "@std/assert";
-import { resolveClaudePermissionModeFromEnv } from "../sdk/github/claudeAgent.ts";
+import { resolveClaudePermissionModeFromEnv } from "@chesapeake/dn/internal/sdk/github/claudeAgent.ts";
 
 Deno.test("resolveClaudePermissionModeFromEnv defaults to acceptEdits", () => {
   const prev = Deno.env.get("CLAUDE_PERMISSION_MODE");

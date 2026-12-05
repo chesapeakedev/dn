@@ -9,31 +9,34 @@
  */
 
 import { $ } from "$dax";
-import type { KickstartConfig } from "../kickstart/lib.ts";
+import type { KickstartConfig } from "@chesapeake/dn/internal/kickstart/lib.ts";
 import {
   fetchPullRequestWithComments,
   parsePullRequestUrl,
-} from "../sdk/github/github-gql.ts";
-import type { PRReview, PullRequestData } from "../sdk/github/github-gql.ts";
-import { resolveLocalAgentHarness } from "../sdk/config/localAgent.ts";
-import type { AgentSelection } from "../sdk/github/agentHarness.ts";
+} from "@chesapeake/dn/internal/sdk/github/github-gql.ts";
+import type {
+  PRReview,
+  PullRequestData,
+} from "@chesapeake/dn/internal/sdk/github/github-gql.ts";
+import { resolveLocalAgentHarness } from "@chesapeake/dn/internal/sdk/config/localAgent.ts";
+import type { AgentSelection } from "@chesapeake/dn/internal/sdk/github/agentHarness.ts";
 import {
   extractAgentSelectionFromArgs,
   formatAgentHarnessName,
   getRunAgent,
   mergeAgentSelections,
   toAgentRunOptions,
-} from "../sdk/github/agentHarness.ts";
-import { detectVcs } from "../sdk/github/vcs.ts";
-import { assembleCombinedPrompt } from "../sdk/github/prompt.ts";
+} from "@chesapeake/dn/internal/sdk/github/agentHarness.ts";
+import { detectVcs } from "@chesapeake/dn/internal/sdk/github/vcs.ts";
+import { assembleCombinedPrompt } from "@chesapeake/dn/internal/sdk/github/prompt.ts";
 import {
   formatError,
   formatInfo,
   formatStep,
   formatSuccess,
   formatWarning,
-} from "../kickstart/output.ts";
-import { readIncludedSystemPrompt } from "../kickstart/includedPrompt.ts";
+} from "@chesapeake/dn/internal/kickstart/output.ts";
+import { readIncludedSystemPrompt } from "@chesapeake/dn/internal/kickstart/includedPrompt.ts";
 import { resolveContextFileArgs } from "./contextFiles.ts";
 
 /**

@@ -7,7 +7,7 @@ import {
   DEFAULT_DENOISE_API_URL,
   RunnerApiClient,
   type RunnerPairingDevice,
-} from "../sdk/runner/client.ts";
+} from "@chesapeake/dn/internal/sdk/runner/client.ts";
 import {
   deleteRunnerCredential,
   loadRunnerConfig,
@@ -16,13 +16,13 @@ import {
   saveRunnerCredential,
   setRunnerPaused,
   unregisterRunnerRepository,
-} from "../sdk/runner/config.ts";
+} from "@chesapeake/dn/internal/sdk/runner/config.ts";
 import {
   detectRunnerCapabilities,
   doctorRunner,
   inspectRunnerRepository,
   resolveGithubRepositoryId,
-} from "../sdk/runner/doctor.ts";
+} from "@chesapeake/dn/internal/sdk/runner/doctor.ts";
 import {
   generateRunnerService,
   inspectRunnerService,
@@ -33,14 +33,14 @@ import {
   startRunnerService,
   stopRunnerService,
   uninstallRunnerService,
-} from "../sdk/runner/service.ts";
+} from "@chesapeake/dn/internal/sdk/runner/service.ts";
 import {
   parseRepositorySlug,
   RUNNER_CONFIG_SCHEMA_VERSION,
   RUNNER_PROTOCOL_VERSION,
   serveRunner,
-} from "../sdk/runner/mod.ts";
-import { bootstrapRunnerCredentialFromEnv } from "../sdk/runner/bootstrap.ts";
+} from "@chesapeake/dn/runner";
+import { bootstrapRunnerCredentialFromEnv } from "@chesapeake/dn/internal/sdk/runner/bootstrap.ts";
 
 interface CommonRunnerOptions {
   json: boolean;

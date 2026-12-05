@@ -8,8 +8,8 @@
  * `dn __complete -- <words...>` so command/flag candidates live in TypeScript.
  */
 
-import { AGENT_HARNESSES } from "../sdk/github/agentHarness.ts";
-import { RFC_STATUSES } from "../sdk/rfc/types.ts";
+import { AGENT_HARNESSES } from "@chesapeake/dn/internal/sdk/github/agentHarness.ts";
+import { RFC_STATUSES } from "@chesapeake/dn/internal/sdk/rfc/types.ts";
 import { loadEnsureRecipeNames } from "./ensure.ts";
 
 /** Descriptor for one CLI node (root, subcommand, or nested command). */

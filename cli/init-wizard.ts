@@ -13,31 +13,34 @@ import { formatInfo, formatSuccess } from "./output.ts";
 import {
   AGENT_HARNESSES,
   type AgentHarness,
-} from "../sdk/github/agentHarness.ts";
+} from "@chesapeake/dn/internal/sdk/github/agentHarness.ts";
 import {
   confirmCreateFile,
   confirmMergeIntoExisting,
   dnAutoApproved,
   promptYesNo,
-} from "../sdk/github/filePrompt.ts";
-import { isUnattended } from "../sdk/github/output.ts";
+} from "@chesapeake/dn/internal/sdk/github/filePrompt.ts";
+import { isUnattended } from "@chesapeake/dn/internal/sdk/github/output.ts";
 import {
   DN_LEGACY_CONFIG_PATH,
   DN_REPOSITORY_CONFIG_PATH,
   resolveDnConfig,
-} from "../sdk/config/mod.ts";
-import { parseDnConfig } from "../sdk/config/parse.ts";
-import type { DnConfigLayer, DnStrictConfig } from "../sdk/config/types.ts";
-import { writeActionsConfigProjection } from "../sdk/config/actions.ts";
+} from "@chesapeake/dn/internal/sdk/config/mod.ts";
+import { parseDnConfig } from "@chesapeake/dn/internal/sdk/config/parse.ts";
+import type {
+  DnConfigLayer,
+  DnStrictConfig,
+} from "@chesapeake/dn/internal/sdk/config/types.ts";
+import { writeActionsConfigProjection } from "@chesapeake/dn/internal/sdk/config/actions.ts";
 import {
   DEFAULT_SANDBOX_CONFIG,
   parseDnSandboxConfig,
-} from "../sdk/sandbox/config.ts";
-import type { SandboxProvider } from "../sdk/sandbox/types.ts";
+} from "@chesapeake/dn/internal/sdk/sandbox/config.ts";
+import type { SandboxProvider } from "@chesapeake/dn/internal/sdk/sandbox/types.ts";
 import {
   installWorkflowSupport,
   installWorkflowTemplates,
-} from "../sdk/workflows/mod.ts";
+} from "@chesapeake/dn/internal/sdk/workflows/mod.ts";
 
 const SKILL_AGENTS = ["codex", "claude", "opencode", "cursor"] as const;
 type SkillAgent = (typeof SKILL_AGENTS)[number];

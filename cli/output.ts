@@ -6,7 +6,7 @@
  * Re-exports TTY, spinner, elapsed time, and branded formatters from the SDK.
  */
 
-import { bootstrapFromEnv as sdkBootstrapFromEnv } from "../sdk/github/output.ts";
+import { bootstrapFromEnv as sdkBootstrapFromEnv } from "@chesapeake/dn/internal/sdk/github/output.ts";
 
 export {
   configureForCI,
@@ -27,7 +27,7 @@ export {
   setUnattended,
   shouldBrandDn,
   Spinner,
-} from "../sdk/github/output.ts";
+} from "@chesapeake/dn/internal/sdk/github/output.ts";
 
 /**
  * Bootstrap output policy at CLI entry. Call with no args first (applies CI NO_COLOR),

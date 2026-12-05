@@ -3,7 +3,7 @@
 
 import { assertEquals, assertThrows } from "@std/assert";
 import { parseReviewArgs } from "./review.ts";
-import { reviewFailureDocument } from "../sdk/github/reviewCliError.ts";
+import { reviewFailureDocument } from "@chesapeake/dn/internal/sdk/github/reviewCliError.ts";
 
 Deno.test("parseReviewArgs accepts flags and PR URL", () => {
   const parsed = parseReviewArgs(

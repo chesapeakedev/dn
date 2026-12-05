@@ -1,37 +1,43 @@
 // Copyright 2026 Chesapeake Computing
 // SPDX-License-Identifier: Apache-2.0
 
-import { resolveGitHubToken } from "../sdk/github/token.ts";
+import { resolveGitHubToken } from "@chesapeake/dn/internal/sdk/github/token.ts";
 import {
   getMilestoneFromInput,
   listOpenMilestones,
   type Milestone,
-} from "../sdk/github/milestone.ts";
-import { runScoring } from "../kickstart/score.ts";
-import type { AgentSelection } from "../sdk/github/agentHarness.ts";
+} from "@chesapeake/dn/internal/sdk/github/milestone.ts";
+import { runScoring } from "@chesapeake/dn/internal/kickstart/score.ts";
+import type { AgentSelection } from "@chesapeake/dn/internal/sdk/github/agentHarness.ts";
 import {
   extractAgentSelectionFromArgs,
   mergeAgentSelections,
-} from "../sdk/github/agentHarness.ts";
-import { resolveLocalAgentHarness } from "../sdk/config/localAgent.ts";
-import { stringifyFrontmatter } from "../sdk/tasks/frontmatter.ts";
+} from "@chesapeake/dn/internal/sdk/github/agentHarness.ts";
+import { resolveLocalAgentHarness } from "@chesapeake/dn/internal/sdk/config/localAgent.ts";
+import { stringifyFrontmatter } from "@chesapeake/dn/internal/sdk/tasks/frontmatter.ts";
 import {
   getStackArtifactPaths,
   mergeStackCheckmarks,
-} from "../sdk/github/stack.ts";
-import type { PublishMode, StackMode } from "../sdk/github/publish.ts";
+} from "@chesapeake/dn/internal/sdk/github/stack.ts";
+import type {
+  PublishMode,
+  StackMode,
+} from "@chesapeake/dn/internal/sdk/github/publish.ts";
 import {
   parsePublishMode,
   resolveInitStackPublishMode,
   writeGithubActionVcsOutputs,
-} from "../sdk/github/publish.ts";
-import { isCI, isUnattended } from "../sdk/github/output.ts";
-import { confirmDestructiveOverwrite } from "../sdk/github/filePrompt.ts";
+} from "@chesapeake/dn/internal/sdk/github/publish.ts";
+import {
+  isCI,
+  isUnattended,
+} from "@chesapeake/dn/internal/sdk/github/output.ts";
+import { confirmDestructiveOverwrite } from "@chesapeake/dn/internal/sdk/github/filePrompt.ts";
 import {
   commitStackArtifacts,
   publishStackArtifactsPullRequest,
-} from "../sdk/github/vcs.ts";
-import { createProgressReporter } from "../sdk/github/progress.ts";
+} from "@chesapeake/dn/internal/sdk/github/vcs.ts";
+import { createProgressReporter } from "@chesapeake/dn/internal/sdk/github/progress.ts";
 
 /**
  * Parsed CLI flags for `dn init stack`.
@@ -415,7 +421,9 @@ export async function handleInitStack(
   let milestoneInput = config.milestone;
 
   if (!milestoneInput) {
-    const { owner, repo } = await import("../sdk/github/github-gql.ts").then(
+    const { owner, repo } = await import(
+      "@chesapeake/dn/internal/sdk/github/github-gql.ts"
+    ).then(
       (m) => m.getCurrentRepoFromRemote(),
     );
     const milestones = await listOpenMilestones(owner, repo);

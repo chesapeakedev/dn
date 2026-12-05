@@ -2,24 +2,27 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { resolve } from "@std/path";
-import { resolveGitHubToken } from "../sdk/github/token.ts";
-import { resolveDnConfig } from "../sdk/config/mod.ts";
+import { resolveGitHubToken } from "@chesapeake/dn/internal/sdk/github/token.ts";
+import { resolveDnConfig } from "@chesapeake/dn/internal/sdk/config/mod.ts";
 import {
   closeDenoiseTask,
   createDenoiseTasks,
   listDenoiseTasks,
   reopenDenoiseTask,
   updateDenoiseTask,
-} from "../sdk/denoise/tasks.ts";
-import { fetchDenoiseTaskRefFromParsed } from "../sdk/denoise/fetchTaskRef.ts";
-import { parseDenoiseTaskUrl } from "../sdk/denoise/taskUrl.ts";
+} from "@chesapeake/dn/internal/sdk/denoise/tasks.ts";
+import { fetchDenoiseTaskRefFromParsed } from "@chesapeake/dn/internal/sdk/denoise/fetchTaskRef.ts";
+import { parseDenoiseTaskUrl } from "@chesapeake/dn/internal/sdk/denoise/taskUrl.ts";
 import {
   parseWorkspaceFlags,
   resolveWorkspaceBackend,
-} from "../sdk/denoise/workspaceBackend.ts";
-import { DEFAULT_DENOISE_API_URL } from "../sdk/runner/client.ts";
+} from "@chesapeake/dn/internal/sdk/denoise/workspaceBackend.ts";
+import { DEFAULT_DENOISE_API_URL } from "@chesapeake/dn/internal/sdk/runner/client.ts";
 import { handleIssue } from "./issue.ts";
-import { closeoutDenoise, closeoutGitHub } from "../sdk/tasks/closeout.ts";
+import {
+  closeoutDenoise,
+  closeoutGitHub,
+} from "@chesapeake/dn/internal/sdk/tasks/closeout.ts";
 
 const ISSUE_ALIASES = new Set([
   "list",

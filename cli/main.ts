@@ -30,9 +30,9 @@ import {
   assertNotLegacyAgentAlias,
   formatAgentSelection,
   parseAgentSelection,
-} from "../sdk/github/agentHarness.ts";
-import type { SandboxFlagValue } from "../sdk/sandbox/resolve.ts";
-import { parseSandboxProvider } from "../sdk/sandbox/config.ts";
+} from "@chesapeake/dn/internal/sdk/github/agentHarness.ts";
+import type { SandboxFlagValue } from "@chesapeake/dn/internal/sdk/sandbox/resolve.ts";
+import { parseSandboxProvider } from "@chesapeake/dn/internal/sdk/sandbox/config.ts";
 import denoConfig from "../deno.json" with { type: "json" };
 
 async function handleInit(
@@ -105,7 +105,7 @@ import { handleRelease } from "./release.ts";
 import { handleRfc } from "./rfc.ts";
 import { handleSync } from "./sync.ts";
 import { handleUntil } from "./until.ts";
-import { handleEnsure } from "./ensure.ts";
+import { handleEnsure } from "@chesapeake/dn";
 import { handleRunner } from "./runner.ts";
 import { handleRead, handleReview } from "./review.ts";
 
@@ -480,7 +480,9 @@ async function main(): Promise<void> {
       await handleUntil(subcommandArgs, globalAgent, globalSandbox);
       break;
     case "ensure":
-      await handleEnsure(subcommandArgs, globalAgent, globalSandbox);
+      Deno.exit(
+        await handleEnsure(subcommandArgs, globalAgent, globalSandbox),
+      );
       break;
     case "fixup":
       await handleFixup(subcommandArgs, globalAgent, globalContextFiles);

@@ -11,21 +11,21 @@
 import type {
   AgentHarness,
   AgentSelection,
-} from "../sdk/github/agentHarness.ts";
+} from "@chesapeake/dn/internal/sdk/github/agentHarness.ts";
 import {
   extractAgentSelectionFromArgs,
   mergeAgentSelections,
-} from "../sdk/github/agentHarness.ts";
-import { resolveLocalAgentHarness } from "../sdk/config/localAgent.ts";
+} from "@chesapeake/dn/internal/sdk/github/agentHarness.ts";
+import { resolveLocalAgentHarness } from "@chesapeake/dn/internal/sdk/config/localAgent.ts";
 import {
   discoverPlanFile,
   discoverRfcForLand,
   discoverTestPlanFile,
-} from "../sdk/land/discover.ts";
-import { runLandRfcComplete } from "../sdk/land/rfcComplete.ts";
-import { runLandPhase } from "../sdk/automation/mod.ts";
-import { runLandSingle } from "../sdk/land/single.ts";
-import { runIssueTestPlanFromPlan } from "../sdk/testplan/run.ts";
+} from "@chesapeake/dn/internal/sdk/land/discover.ts";
+import { runLandRfcComplete } from "@chesapeake/dn/internal/sdk/land/rfcComplete.ts";
+import { runLandPhase } from "@chesapeake/dn/automation";
+import { runLandSingle } from "@chesapeake/dn/internal/sdk/land/single.ts";
+import { runIssueTestPlanFromPlan } from "@chesapeake/dn/internal/sdk/testplan/run.ts";
 import { resolveContextFileArgs } from "./contextFiles.ts";
 
 interface LandArgs {

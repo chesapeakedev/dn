@@ -2,19 +2,19 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { resolve } from "@std/path";
-import { resolveGitHubToken } from "../sdk/github/token.ts";
-import { resolveDnConfig } from "../sdk/config/mod.ts";
+import { resolveGitHubToken } from "@chesapeake/dn/internal/sdk/github/token.ts";
+import { resolveDnConfig } from "@chesapeake/dn/internal/sdk/config/mod.ts";
 import {
   createDenoiseMilestone,
   getDenoiseMilestone,
   listDenoiseMilestones,
   updateDenoiseMilestone,
-} from "../sdk/denoise/milestones.ts";
+} from "@chesapeake/dn/internal/sdk/denoise/milestones.ts";
 import {
   parseWorkspaceFlags,
   resolveWorkspaceBackend,
-} from "../sdk/denoise/workspaceBackend.ts";
-import { DEFAULT_DENOISE_API_URL } from "../sdk/runner/client.ts";
+} from "@chesapeake/dn/internal/sdk/denoise/workspaceBackend.ts";
+import { DEFAULT_DENOISE_API_URL } from "@chesapeake/dn/internal/sdk/runner/client.ts";
 
 function optionValue(args: string[], index: number, option: string): string {
   const value = args[index + 1];

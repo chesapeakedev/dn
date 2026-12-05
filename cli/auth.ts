@@ -8,18 +8,18 @@
  * Token resolution remains: GITHUB_TOKEN → gh auth token → dn cache.
  */
 
-import { githubApiUrl } from "../sdk/github/endpoints.ts";
-import { runDeviceFlow } from "../sdk/github/deviceFlow.ts";
+import { githubApiUrl } from "@chesapeake/dn/internal/sdk/github/endpoints.ts";
+import { runDeviceFlow } from "@chesapeake/dn/internal/sdk/github/deviceFlow.ts";
 import {
   DEVICE_CLIENT_ID_ENV_VARS,
   resolveDeviceClientId,
-} from "../sdk/github/deviceClientId.ts";
+} from "@chesapeake/dn/internal/sdk/github/deviceClientId.ts";
 import {
   clearCachedToken,
   getCachedTokenPath,
   type GitHubTokenSource,
   resolveGitHubTokenDetails,
-} from "../sdk/github/token.ts";
+} from "@chesapeake/dn/internal/sdk/github/token.ts";
 
 function sourceLabel(source: GitHubTokenSource): string {
   switch (source) {

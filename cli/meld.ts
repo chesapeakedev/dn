@@ -7,25 +7,25 @@
  * Runs the canonical planning workflow from one or more sources.
  */
 
-import type { KickstartConfig } from "../sdk/automation/mod.ts";
+import type { KickstartConfig } from "@chesapeake/dn/automation";
 import {
   fillEmptyIssueSections,
   generateMilestoneDescription,
-} from "../kickstart/lib.ts";
-import { runMeldPhase } from "../sdk/automation/mod.ts";
+} from "@chesapeake/dn/internal/kickstart/lib.ts";
+import { runMeldPhase } from "@chesapeake/dn/automation";
 import type {
   AgentHarness,
   AgentSelection,
-} from "../sdk/github/agentHarness.ts";
+} from "@chesapeake/dn/internal/sdk/github/agentHarness.ts";
 import {
   extractAgentSelectionFromArgs,
   mergeAgentSelections,
   toAgentRunOptions,
-} from "../sdk/github/agentHarness.ts";
-import { resolveLocalAgentHarness } from "../sdk/config/localAgent.ts";
-import { enforceStrictRfcCorpus } from "../sdk/config/strict.ts";
-import { getCurrentRepoFromRemote } from "../sdk/github/github-gql.ts";
-import { resolveIssueUrlInput } from "../sdk/github/issue.ts";
+} from "@chesapeake/dn/internal/sdk/github/agentHarness.ts";
+import { resolveLocalAgentHarness } from "@chesapeake/dn/internal/sdk/config/localAgent.ts";
+import { enforceStrictRfcCorpus } from "@chesapeake/dn/internal/sdk/config/strict.ts";
+import { getCurrentRepoFromRemote } from "@chesapeake/dn/internal/sdk/github/github-gql.ts";
+import { resolveIssueUrlInput } from "@chesapeake/dn/internal/sdk/github/issue.ts";
 import {
   deduplicateBlocks,
   ensureAcceptanceCriteriaSection,
@@ -34,25 +34,25 @@ import {
   mergeMarkdown,
   normalizeMarkdown,
   resolveSource,
-} from "../sdk/mod.ts";
-import type { SandboxFlagValue } from "../sdk/sandbox/resolve.ts";
+} from "@chesapeake/dn";
+import type { SandboxFlagValue } from "@chesapeake/dn/internal/sdk/sandbox/resolve.ts";
 import {
   extractSandboxFlag,
   resolveSandboxFlagValue,
-} from "../sdk/sandbox/cli.ts";
-import { resolveSandboxConfig } from "../sdk/sandbox/resolve.ts";
-import { runWithSandboxLifecycle } from "../sdk/sandbox/lifecycle.ts";
-import { promptAndAddToTodoList } from "../sdk/tasks/tasks.ts";
+} from "@chesapeake/dn/internal/sdk/sandbox/cli.ts";
+import { resolveSandboxConfig } from "@chesapeake/dn/internal/sdk/sandbox/resolve.ts";
+import { runWithSandboxLifecycle } from "@chesapeake/dn/internal/sdk/sandbox/lifecycle.ts";
+import { promptAndAddToTodoList } from "@chesapeake/dn/internal/sdk/tasks/tasks.ts";
 import { resolveContextFileArgs } from "./contextFiles.ts";
 import { formatInfo } from "./output.ts";
 import { parseRepoRef } from "./issue.ts";
-import { isDenoiseTaskUrl } from "../sdk/denoise/taskUrl.ts";
+import { isDenoiseTaskUrl } from "@chesapeake/dn/internal/sdk/denoise/taskUrl.ts";
 import {
   createDnMeldIssuePlanPayload,
   dispatchDenoiseInvocation,
   resolveDispatchRuntime,
   waitForDenoiseDispatch,
-} from "../sdk/denoise/invocation.ts";
+} from "@chesapeake/dn/internal/sdk/denoise/invocation.ts";
 
 function isIssueReference(source: string): boolean {
   return isGitHubIssueUrl(source.trim());

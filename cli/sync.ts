@@ -18,22 +18,25 @@
 
 import * as path from "@std/path";
 import { execRecipeArgv } from "./ensure.ts";
-import { resolveDnConfig } from "../sdk/config/resolve.ts";
-import type { DnEnsureConfig, DnSyncConfig } from "../sdk/config/types.ts";
-import { createPR } from "../sdk/github/github.ts";
+import { resolveDnConfig } from "@chesapeake/dn/internal/sdk/config/resolve.ts";
+import type {
+  DnEnsureConfig,
+  DnSyncConfig,
+} from "@chesapeake/dn/internal/sdk/config/types.ts";
+import { createPR } from "@chesapeake/dn/internal/sdk/github/github.ts";
 import {
   fetchIssueFromUrl,
   resolveIssueUrlInput,
-} from "../sdk/github/issue.ts";
-import type { IssueData } from "../sdk/github/issue.ts";
-import { assertPublishAllowedInCi } from "../sdk/github/publish.ts";
+} from "@chesapeake/dn/internal/sdk/github/issue.ts";
+import type { IssueData } from "@chesapeake/dn/internal/sdk/github/issue.ts";
+import { assertPublishAllowedInCi } from "@chesapeake/dn/internal/sdk/github/publish.ts";
 import {
   generateBranchName,
   parseIssueNumberFromCommitSubject,
   promoteStackToTopicBranchForPr,
   promptForBranchName,
-} from "../sdk/github/vcs.ts";
-import { isUnattended } from "../sdk/github/output.ts";
+} from "@chesapeake/dn/internal/sdk/github/vcs.ts";
+import { isUnattended } from "@chesapeake/dn/internal/sdk/github/output.ts";
 
 const RESTACK_REVSET = "children(obsolete()) - obsolete()";
 const DEFAULT_TRUNK_CANDIDATE = "main";

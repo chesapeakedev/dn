@@ -6,38 +6,38 @@
  */
 
 import { resolve } from "@std/path";
-import { resolveLocalAgentHarness } from "../sdk/config/localAgent.ts";
-import { fetchDenoiseTaskRefFromParsed } from "../sdk/denoise/fetchTaskRef.ts";
+import { resolveLocalAgentHarness } from "@chesapeake/dn/internal/sdk/config/localAgent.ts";
+import { fetchDenoiseTaskRefFromParsed } from "@chesapeake/dn/internal/sdk/denoise/fetchTaskRef.ts";
 import {
   isDenoiseTaskUrl,
   parseDenoiseTaskUrl,
-} from "../sdk/denoise/taskUrl.ts";
-import type { AgentSelection } from "../sdk/github/agentHarness.ts";
+} from "@chesapeake/dn/internal/sdk/denoise/taskUrl.ts";
+import type { AgentSelection } from "@chesapeake/dn/internal/sdk/github/agentHarness.ts";
 import {
   extractAgentSelectionFromArgs,
   mergeAgentSelections,
-} from "../sdk/github/agentHarness.ts";
-import { rejectBareGitHubNumber } from "../sdk/github/githubReferencePolicy.ts";
-import { resolveGitHubToken } from "../sdk/github/token.ts";
-import { isGitHubIssueUrl } from "../sdk/meld/mod.ts";
-import type { SandboxFlagValue } from "../sdk/sandbox/resolve.ts";
+} from "@chesapeake/dn/internal/sdk/github/agentHarness.ts";
+import { rejectBareGitHubNumber } from "@chesapeake/dn/internal/sdk/github/githubReferencePolicy.ts";
+import { resolveGitHubToken } from "@chesapeake/dn/internal/sdk/github/token.ts";
+import { isGitHubIssueUrl } from "@chesapeake/dn/internal/sdk/meld/mod.ts";
+import type { SandboxFlagValue } from "@chesapeake/dn/internal/sdk/sandbox/resolve.ts";
 import {
   extractSandboxFlag,
   resolveSandboxFlagValue,
-} from "../sdk/sandbox/cli.ts";
-import { resolveSandboxConfig } from "../sdk/sandbox/resolve.ts";
-import { runWithSandboxLifecycle } from "../sdk/sandbox/lifecycle.ts";
+} from "@chesapeake/dn/internal/sdk/sandbox/cli.ts";
+import { resolveSandboxConfig } from "@chesapeake/dn/internal/sdk/sandbox/resolve.ts";
+import { runWithSandboxLifecycle } from "@chesapeake/dn/internal/sdk/sandbox/lifecycle.ts";
 import {
   denoiseTaskToMarkdown,
   validateDenoiseTaskDocument,
-} from "../sdk/runner/types.ts";
+} from "@chesapeake/dn/runner/types";
 import {
   type ResearchRunConfig,
   runResearchPhase,
-} from "../sdk/automation/mod.ts";
-import { sanitizePlanName } from "../kickstart/planName.ts";
+} from "@chesapeake/dn/automation";
+import { sanitizePlanName } from "@chesapeake/dn/internal/kickstart/planName.ts";
 import { resolveContextFileArgs } from "./contextFiles.ts";
-import { formatInfo } from "../kickstart/output.ts";
+import { formatInfo } from "@chesapeake/dn/internal/kickstart/output.ts";
 
 const PUBLISH_AND_WORKFLOW_FLAGS = new Set([
   "--publish",

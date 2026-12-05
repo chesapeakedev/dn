@@ -6,7 +6,7 @@ import {
   getCurrentRepoFromRemote,
   listOpenMilestones,
   publishMilestonePlan,
-} from "../sdk/mod.ts";
+} from "@chesapeake/dn";
 import { handleMilestoneWithBackend } from "./milestoneWorkspace.ts";
 
 interface RepoRef {

@@ -17,12 +17,12 @@ import {
   nativeTaskIdFromRef,
   readTaskList,
   upsertTask,
-} from "../sdk/tasks/tasks.ts";
-import { loadRunnerCredential } from "../sdk/runner/config.ts";
+} from "@chesapeake/dn/internal/sdk/tasks/tasks.ts";
+import { loadRunnerCredential } from "@chesapeake/dn/internal/sdk/runner/config.ts";
 import {
   type DenoiseTaskDocument,
   validateDenoiseTaskDocument,
-} from "../sdk/runner/types.ts";
+} from "@chesapeake/dn/runner/types";
 import { handleTaskWithBackend } from "./taskWorkspace.ts";
 
 function showHelp(): void {

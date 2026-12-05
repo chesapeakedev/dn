@@ -6,19 +6,19 @@
  */
 
 import { join } from "@std/path";
-import { completeRfc } from "../sdk/rfc/complete.ts";
+import { completeRfc } from "@chesapeake/dn/internal/sdk/rfc/complete.ts";
 import {
   generateRfcFilename,
   isRfcStatus,
   isValidStatusTransition,
   type RfcMetadata,
   type RfcStatus,
-} from "../sdk/rfc/types.ts";
+} from "@chesapeake/dn/internal/sdk/rfc/types.ts";
 import {
   createRfcContent,
   readRfc,
   updateRfcContent,
-} from "../sdk/rfc/parser.ts";
+} from "@chesapeake/dn/internal/sdk/rfc/parser.ts";
 import {
   findRfc,
   getRfcDir,
@@ -29,7 +29,7 @@ import {
   type RfcRepoOptions,
   saveState,
   updateRfcInState,
-} from "../sdk/rfc/state.ts";
+} from "@chesapeake/dn/internal/sdk/rfc/state.ts";
 import { formatInfo, formatSuccess } from "./output.ts";
 
 function repoOptions(): RfcRepoOptions {

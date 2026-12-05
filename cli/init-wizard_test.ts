@@ -3,7 +3,7 @@
 
 import { assert, assertEquals } from "@std/assert";
 import { join } from "@std/path";
-import { parseDnConfig } from "../sdk/config/parse.ts";
+import { parseDnConfig } from "@chesapeake/dn/internal/sdk/config/parse.ts";
 import { buildStrictConfig } from "./init-wizard.ts";
 import {
   cleanupTestRepo,
