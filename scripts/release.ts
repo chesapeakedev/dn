@@ -204,6 +204,26 @@ export function validateReleaseVersion(
   return releaseVersion;
 }
 
+export function resolveReleaseVersion(
+  currentVersion: string,
+  releaseVersion: string,
+): string {
+  validateSemanticVersion(currentVersion);
+  validateSemanticVersion(releaseVersion);
+  if (releaseVersion === currentVersion) return releaseVersion;
+  return validateReleaseVersion(currentVersion, releaseVersion);
+}
+
+export function previousPatchVersion(version: string): string {
+  const [major, minor, patch] = version.split(".").map(Number);
+  if (patch === 0) {
+    throw new Error(
+      `Cannot infer a previous release from ${version}; pass --previous-release-version`,
+    );
+  }
+  return `${major}.${minor}.${patch - 1}`;
+}
+
 export function validateSemanticVersion(version: string): string {
   const semanticVersion = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
   if (!semanticVersion.test(version)) {
@@ -249,13 +269,19 @@ async function assertCleanWorkingCopy(): Promise<void> {
   }
 }
 
-async function assertOnlyVersionChanged(): Promise<void> {
+async function assertReleaseFilesChanged(
+  expectedFiles: string[],
+): Promise<void> {
   const status = await runChecked(["sl", "status"]);
-  const lines = status.split("\n").map((line) => line.trim()).filter(Boolean);
-  const allowed = lines.length === 1 && lines[0] === "M deno.json";
-  if (!allowed) {
+  const lines = status.split("\n").map((line) => line.trim()).filter(Boolean)
+    .sort();
+  const expected = [...expectedFiles].sort();
+  if (
+    lines.length !== expected.length ||
+    lines.some((line, index) => line.slice(2) !== expected[index])
+  ) {
     throw new Error(
-      `Expected only deno.json to be modified after validation:\n${
+      `Expected release files ${expected.join(", ")} to be modified:\n${
         status.trim() || "(no changes)"
       }`,
     );
@@ -561,10 +587,12 @@ async function runRelease(options: ReleaseOptions): Promise<void> {
 
   const previousVersion = await readCurrentVersion();
   const newVersion = options.version
-    ? validateReleaseVersion(previousVersion, options.version)
+    ? resolveReleaseVersion(previousVersion, options.version)
     : bumpPatchVersion(previousVersion);
   const previousReleaseVersion = options.previousReleaseVersion
     ? validateSemanticVersion(options.previousReleaseVersion)
+    : newVersion === previousVersion
+    ? previousPatchVersion(previousVersion)
     : previousVersion;
   const previousRelease = await resolveReleaseCommit(previousReleaseVersion);
 
@@ -582,10 +610,13 @@ async function runRelease(options: ReleaseOptions): Promise<void> {
 
   const commitMessage = formatCommitMessage(
     newVersion,
-    previousVersion,
+    previousReleaseVersion,
     userFacingCommits,
   );
-  const releaseNotes = formatReleaseNotes(previousVersion, userFacingCommits);
+  const releaseNotes = formatReleaseNotes(
+    previousReleaseVersion,
+    userFacingCommits,
+  );
   console.log(`Preparing dn ${newVersion}`);
   console.log(
     `Previous release: ${previousRelease.node} ${previousRelease.subject}`,
@@ -597,16 +628,23 @@ async function runRelease(options: ReleaseOptions): Promise<void> {
     return;
   }
 
-  const configText = await Deno.readTextFile("deno.json");
-  await Deno.writeTextFile(
-    "deno.json",
-    configText.replace(
-      `"version": "${previousVersion}"`,
-      `"version": "${newVersion}"`,
-    ),
-  );
+  const releaseNotesPath = `release-notes/${newVersion}.md`;
+  await Deno.mkdir("release-notes", { recursive: true });
+  await Deno.writeTextFile(releaseNotesPath, `${releaseNotes}\n`);
+  const changedFiles = [releaseNotesPath];
+  if (previousVersion !== newVersion) {
+    const configText = await Deno.readTextFile("deno.json");
+    await Deno.writeTextFile(
+      "deno.json",
+      configText.replace(
+        `"version": "${previousVersion}"`,
+        `"version": "${newVersion}"`,
+      ),
+    );
+    changedFiles.push("deno.json");
+  }
   await runInteractive(["make", "precommit"]);
-  await assertOnlyVersionChanged();
+  await assertReleaseFilesChanged(changedFiles);
 
   const updatedVersion = await readCurrentVersion();
   if (updatedVersion !== newVersion) {
@@ -618,7 +656,7 @@ async function runRelease(options: ReleaseOptions): Promise<void> {
   const messagePath = await writeTempFile("dn-release-message-", commitMessage);
   const notesPath = await writeTempFile("dn-release-notes-", releaseNotes);
   try {
-    await runInteractive(["sl", "commit", "-l", messagePath, "deno.json"]);
+    await runInteractive(["sl", "commit", "-l", messagePath, ...changedFiles]);
     await runInteractive(["make", "sync"]);
     await runInteractive([
       "dn",

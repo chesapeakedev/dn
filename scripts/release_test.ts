@@ -12,7 +12,9 @@ import {
   isInternalOnlyCommit,
   JSR_PUBLISH_DRY_RUN_ARGS,
   parseSaplingLog,
+  previousPatchVersion,
   repositoryFromRemoteUrl,
+  resolveReleaseVersion,
   SKILL_GOLDENS_ARGS,
   validateReleaseVersion,
   validateSemanticVersion,
@@ -122,6 +124,17 @@ Deno.test("validateReleaseVersion rejects invalid or older versions", () => {
   assertThrows(() => validateReleaseVersion("0.0.30", "0.0.30"));
   assertThrows(() => validateReleaseVersion("0.0.30", "0.0.29"));
   assertThrows(() => validateReleaseVersion("0.0.30", "0.01.0"));
+});
+
+Deno.test("resolveReleaseVersion accepts an already configured target version", () => {
+  assertEquals(resolveReleaseVersion("0.0.57", "0.0.57"), "0.0.57");
+  assertEquals(resolveReleaseVersion("0.0.56", "0.0.57"), "0.0.57");
+  assertThrows(() => resolveReleaseVersion("0.0.57", "0.0.56"));
+});
+
+Deno.test("previousPatchVersion derives the prior patch release", () => {
+  assertEquals(previousPatchVersion("0.0.57"), "0.0.56");
+  assertThrows(() => previousPatchVersion("1.2.0"));
 });
 
 Deno.test("validateSemanticVersion accepts semantic versions", () => {
