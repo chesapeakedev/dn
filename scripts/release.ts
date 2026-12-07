@@ -656,6 +656,7 @@ async function runRelease(options: ReleaseOptions): Promise<void> {
   const messagePath = await writeTempFile("dn-release-message-", commitMessage);
   const notesPath = await writeTempFile("dn-release-notes-", releaseNotes);
   try {
+    await runInteractive(["sl", "add", releaseNotesPath]);
     await runInteractive(["sl", "commit", "-l", messagePath, ...changedFiles]);
     await runInteractive(["make", "sync"]);
     await runInteractive([
