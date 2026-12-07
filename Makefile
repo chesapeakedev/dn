@@ -63,6 +63,8 @@ runner_coverage:
 		--profile "$(RUNNER_COVERAGE_DIR)" \
 		--threshold "$(RUNNER_STATEMENT_THRESHOLD)"
 configure: install
+sync:
+	dn sync
 publish: ; deno task publish
 
 # compile & install dn locally for the current user

@@ -658,7 +658,7 @@ async function runRelease(options: ReleaseOptions): Promise<void> {
   try {
     await runInteractive(["sl", "add", releaseNotesPath]);
     await runInteractive(["sl", "commit", "-l", messagePath, ...changedFiles]);
-    await runInteractive(["make", "sync"]);
+    await runInteractive(["dn", "sync"]);
     await runInteractive([
       "dn",
       "release",
